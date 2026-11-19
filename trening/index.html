@@ -11,6 +11,7 @@
             --card-active-bg: linear-gradient(135deg, #1b5e20, #2e7d32);
             --card-done-bg: #181818;
             --accent-color: #ff9800;
+            --hold-color: #29b6f6;
             --success-color: #4caf50;
             --danger-color: #f44336;
             --text-color: #ffffff;
@@ -168,7 +169,7 @@
         .ex-card.active {
             background: var(--card-active-bg);
             border: 2px solid #66bb6a;
-            min-height: 136px;
+            min-height: 144px;
             box-shadow: 0 8px 24px rgba(46, 125, 50, 0.45);
         }
 
@@ -187,7 +188,7 @@
             border: none;
             color: inherit;
             text-align: left;
-            padding: 12px 14px;
+            padding: 12px 12px 12px 14px;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -231,19 +232,28 @@
             font-weight: 800;
             white-space: normal;
             line-height: 1.25;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
         }
 
-        /* Szczegóły widoczne TYLKO w podwójnym (aktywnym) przycisku */
+        /* Układ dolnej sekcji aktywnego przycisku (2 kolumny: lewa powiększona, prawa formuła czasowa) */
         .ex-details {
             display: none;
-            flex-direction: column;
-            gap: 5px;
             width: 100%;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
         }
 
         .ex-card.active .ex-details {
             display: flex;
+        }
+
+        .ex-details-left {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
         }
 
         .ex-badges {
@@ -253,38 +263,48 @@
         }
 
         .badge {
-            font-size: 12px;
-            font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 6px;
-            background: rgba(0, 0, 0, 0.32);
+            font-size: 14px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.34);
             color: #f1f8e9;
         }
 
         .badge.load {
-            background: rgba(255, 152, 0, 0.25);
+            background: rgba(255, 152, 0, 0.28);
             color: #ffe082;
-            border: 1px solid rgba(255, 152, 0, 0.4);
+            border: 1px solid rgba(255, 152, 0, 0.45);
         }
 
         .ex-notes {
-            font-size: 13px;
-            color: #e8f5e9;
-            font-style: italic;
-            opacity: 0.95;
+            font-size: 15px;
+            font-weight: 600;
+            color: #ffffff;
+            line-height: 1.25;
+            opacity: 0.96;
         }
 
-        .ex-timing-preview {
-            font-size: 13px;
-            font-weight: 800;
-            color: #fff;
-            margin-top: 2px;
-            letter-spacing: 0.4px;
+        /* Duża formuła 30x(2+0+2) po prawej stronie w miejscu fioletowej ramki */
+        .ex-formula-box {
+            font-size: clamp(20px, 5.4vw, 27px);
+            font-weight: 900;
+            font-family: monospace, sans-serif;
+            color: #ffffff;
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 8px 10px;
+            border-radius: 10px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            letter-spacing: -0.5px;
+            text-align: center;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
         }
 
-        /* Przycisk koła zębatego przy każdym ćwiczeniu (klik = edycja, przytrzymanie = przesuwanie) */
+        /* Przycisk koła zębatego przy każdym ćwiczeniu */
         .ex-gear-btn {
-            width: 54px;
+            width: 52px;
             background: rgba(0, 0, 0, 0.2);
             border: none;
             border-left: 1px solid rgba(255, 255, 255, 0.08);
@@ -401,8 +421,8 @@
             background: rgba(255, 255, 255, 0.08);
             padding: 5px 12px;
             border-radius: 8px;
-            font-size: 14px;
-            font-weight: 700;
+            font-size: 15px;
+            font-weight: 800;
         }
 
         .wo-pill.highlight {
@@ -412,8 +432,9 @@
         }
 
         .wo-notes {
-            font-size: 15px;
-            color: #cfd8dc;
+            font-size: 16px;
+            font-weight: 600;
+            color: #e0e0e0;
             background: rgba(0, 0, 0, 0.3);
             padding: 8px 12px;
             border-radius: 10px;
@@ -427,7 +448,6 @@
             text-align: center;
             border: 2px solid #2e2e2e;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-            my: auto;
         }
 
         .wo-phase {
@@ -643,7 +663,7 @@
             transform: translateX(-50%) translateY(0);
         }
 
-        /* Arkusz do drukowania (ukryty na ekranie, widoczny przy drukowaniu) */
+        /* Arkusz do drukowania */
         #printArea {
             display: none;
         }
@@ -727,15 +747,15 @@
             <div class="wo-title" id="woTitle">Wznosy ramion bokiem nad głowę</div>
             <div class="wo-meta">
                 <div class="wo-pill highlight" id="woLoad">0 kg</div>
-                <div class="wo-pill" id="woConfigSummary">30x 3s / 3s</div>
+                <div class="wo-pill" id="woConfigSummary">30x(2+0+2)</div>
             </div>
             <div class="wo-notes" id="woNotes">Łopatki ściągnięte</div>
         </div>
 
         <div class="wo-timer-card">
-            <div class="wo-phase" id="woPhase" style="color: var(--accent-color);">PAUZA</div>
-            <div class="wo-clock" id="woClock">03</div>
-            <div class="wo-reps" id="woReps">Powtórzenia: <span>1 / 30</span></div>
+            <div class="wo-phase" id="woPhase" style="color: var(--accent-color);">PRZYGOTOWANIE</div>
+            <div class="wo-clock" id="woClock">05</div>
+            <div class="wo-reps" id="woReps">Powtórzenia: <span>0 / 30</span></div>
         </div>
 
         <button class="wo-stop-btn" onclick="stopExercise()">ZATRZYMAJ</button>
@@ -776,18 +796,18 @@
 
             <div class="form-group">
                 <label class="form-label">
-                    <span>Czas ćwiczenia [s] (1 - 120):</span>
-                    <span class="val" id="editTimeVal">3s</span>
+                    <span>Praca [s] (1 - 60):</span>
+                    <span class="val" id="editWorkVal">2s</span>
                 </label>
-                <input type="range" id="editTime" min="1" max="120" oninput="syncEditSliders()">
+                <input type="range" id="editWork" min="1" max="60" oninput="syncEditSliders()">
             </div>
 
             <div class="form-group">
                 <label class="form-label">
-                    <span>Pauza [s] (0 - 30):</span>
-                    <span class="val" id="editPauseVal">3s</span>
+                    <span>Przytrzymanie [s] (0 - 120):</span>
+                    <span class="val" id="editHoldVal">0s</span>
                 </label>
-                <input type="range" id="editPause" min="0" max="30" oninput="syncEditSliders()">
+                <input type="range" id="editHold" min="0" max="120" oninput="syncEditSliders()">
             </div>
 
             <div class="modal-actions">
@@ -825,25 +845,25 @@
             <div class="form-group">
                 <label class="form-label">
                     <span>Powtórzenia (1 - 50):</span>
-                    <span class="val" id="addRepsVal">15</span>
+                    <span class="val" id="addRepsVal">30</span>
                 </label>
-                <input type="range" id="addReps" min="1" max="50" value="15" oninput="syncAddSliders()">
+                <input type="range" id="addReps" min="1" max="50" value="30" oninput="syncAddSliders()">
             </div>
 
             <div class="form-group">
                 <label class="form-label">
-                    <span>Czas ćwiczenia [s] (1 - 120):</span>
-                    <span class="val" id="addTimeVal">5s</span>
+                    <span>Praca [s] (1 - 60):</span>
+                    <span class="val" id="addWorkVal">2s</span>
                 </label>
-                <input type="range" id="addTime" min="1" max="120" value="5" oninput="syncAddSliders()">
+                <input type="range" id="addWork" min="1" max="60" value="2" oninput="syncAddSliders()">
             </div>
 
             <div class="form-group">
                 <label class="form-label">
-                    <span>Pauza [s] (0 - 30):</span>
-                    <span class="val" id="addPauseVal">3s</span>
+                    <span>Przytrzymanie [s] (0 - 120):</span>
+                    <span class="val" id="addHoldVal">0s</span>
                 </label>
-                <input type="range" id="addPause" min="0" max="30" value="3" oninput="syncAddSliders()">
+                <input type="range" id="addHold" min="0" max="120" value="0" oninput="syncAddSliders()">
             </div>
 
             <div class="modal-actions">
@@ -853,21 +873,29 @@
         </div>
     </div>
 
-    <!-- Modal Ustawień Ogólnych Aplikacji (Dźwięk, Zapis/Odczyt, Drukowanie) -->
+    <!-- Modal Ustawień Ogólnych Aplikacji (Czas przygotowania, Dźwięk, Zapis/Odczyt, Drukowanie) -->
     <div class="modal-backdrop" id="globalModal">
         <div class="modal-box">
             <div class="modal-title">Ustawienia Aplikacji</div>
 
             <div class="form-group">
                 <label class="form-label">
-                    <span>Głośność sygnału startu:</span>
-                    <span class="val" id="volVal">100%</span>
+                    <span>Odliczanie wstępne przed startem [s]:</span>
+                    <span class="val" id="prepVal">5s</span>
+                </label>
+                <input type="range" id="prepTime" min="0" max="30" step="1" oninput="updateSoundSettings()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>Głośność cyknięcia:</span>
+                    <span class="val" id="volVal">180%</span>
                 </label>
                 <input type="range" id="soundVolume" min="0" max="300" step="10" oninput="updateSoundSettings()">
             </div>
 
             <div class="form-group">
-                <label class="form-label"><span>Rodzaj sygnału startu ćwiczenia:</span></label>
+                <label class="form-label"><span>Rodzaj cyknięcia w trakcie serii:</span></label>
                 <select class="form-select" id="soundType" onchange="updateSoundSettings()">
                     <option value="loud_tick">Głośne cyknięcie mechaniczne</option>
                     <option value="double_click">Wyrazisty podwójny klik</option>
@@ -875,8 +903,8 @@
                 </select>
             </div>
 
-            <button class="btn-modal btn-accent" style="width: 100%; margin-bottom: 18px;" onclick="playStartSignal(true)">
-                🔊 Testuj dźwięk startu
+            <button class="btn-modal btn-accent" style="width: 100%; margin-bottom: 18px;" onclick="playClickSignal(true)">
+                🔊 Testuj cyknięcie
             </button>
 
             <div class="form-label"><span>Zarządzanie planem i wydruk:</span></div>
@@ -921,53 +949,60 @@
     <div id="printArea"></div>
 
     <script>
-        // Domyślny plan treningowy przepisany dokładnie z załączonej tabeli
+        // Zaktualizowana tabela wejściowa (poprawiony wiersz 7/6 w aplikacji, zmienione ćwiczenie 23/22 w aplikacji oraz kolumny Praca i Przytrzymanie)
         const DEFAULT_EXERCISES = [
-            { id: 1, name: "Wznosy ramion bokiem nad głowę", section: "Rozgrzewka", load: "0 kg", notes: "Łopatki ściągnięte", reps: 30, time: 3, pause: 3 },
-            { id: 2, name: "Wznosy rąk do przodu z kijem gimnastycznym", section: "Rozgrzewka", load: "Kij gimnastyczny", notes: "Łopatki ściągnięte", reps: 30, time: 3, pause: 3 },
-            { id: 3, name: "Rotacja zewnętrzna i wewnętrzna stawu barkowego z drążkiem", section: "Rozgrzewka", load: "Kij w połowie", notes: "Łopatki luźne", reps: 30, time: 1, pause: 3 },
-            { id: 4, name: "Marsz kolan w podporze przy ścianie", section: "Na stojąco", load: "Ciężar ciała", notes: "Łopatki: wypychnięte", reps: 30, time: 1, pause: 2 },
-            { id: 5, name: "Przysiady na podwyższenie", section: "Na stojąco", load: "Ciężar ciała", notes: "Kontrola osi kończyny", reps: 30, time: 1, pause: 3 },
-            { id: 6, name: "Dptykanie barków w podporze przy scianie", section: "Na stojąco", load: "Ciężar ciała", notes: "Stabilizacja barków", reps: 30, time: 20, pause: 2 },
-            { id: 7, name: "Wznosy ramion bokiem nad głowę", section: "Hantle", load: "1,25 kg", notes: "Łopatki ściągnięte", reps: 30, time: 1, pause: 3 },
-            { id: 8, name: "Wznosy ramion w literę Y", section: "Hantle", load: "1,25 kg", notes: "Łopatki ściągnięte", reps: 30, time: 1, pause: 3 },
-            { id: 9, name: "Wyciskanie hantli oburącz w staniu", section: "Hantle", load: "1,25 kg", notes: "Ruch nad bark", reps: 30, time: 1, pause: 3 },
-            { id: 10, name: "Odwodzenie ramion w opadzie tułowia", section: "Hantle", load: "1,25 kg", notes: "Łopatki mocno ściągnięte", reps: 30, time: 1, pause: 3 },
-            { id: 11, name: "Naprzemienne wznosy hantli przodem w górę", section: "Hantle", load: "2,5 kg", notes: "Kąt prosty w łokciu", reps: 30, time: 10, pause: 3 },
-            { id: 12, name: "Wiosłowanie z odwiedzeniem łokci", section: "Guma", load: "2 kg", notes: "Praca łopatek", reps: 30, time: 1, pause: 4 },
-            { id: 13, name: "Rotacja zewnętrzna ramienia – lewa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, time: 1, pause: 3 },
-            { id: 14, name: "Rotacja zewnętrzna ramienia – prawa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, time: 1, pause: 3 },
-            { id: 15, name: "Rotacja wewnętrzna ramienia – lewa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, time: 1, pause: 3 },
-            { id: 16, name: "Rotacja wewnętrzna ramienia – prawa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, time: 1, pause: 3 },
-            { id: 17, name: "Ściąganie prostych rąk z góry w tył", section: "Guma", load: "2 kg", notes: "Łopatki: ściągnięte", reps: 30, time: 3, pause: 4 },
-            { id: 18, name: "Wyprost rąk z góry w dół", section: "Guma", load: "2 kg", notes: "Łopatki: mocno ściągnięte", reps: 30, time: 3, pause: 4 },
-            { id: 19, name: "Wiosłowanie oburącz stojąc", section: "Guma", load: "3 kg", notes: "Praca łopatek", reps: 30, time: 1, pause: 4 },
-            { id: 20, name: "Wyciskanie hantla leżąc na plecach", section: "Na leżąco", load: "2,5 kg", notes: "Stabilna pozycja", reps: 30, time: 5, pause: 3 },
-            { id: 21, name: "Spięcia brzucha w leżeniu z dotknięciem kolan", section: "Na leżąco", load: "Ciężar ciała", notes: "Kolana zgięte", reps: 30, time: 3, pause: 3 },
-            { id: 22, name: "Rozciąganie klatki piersiowej i barku w leżeniu na boku", section: "Rozciąganie", load: "Ciężar ciała", notes: "Naprzemiennie lewa/prawa", reps: 6, time: 60, pause: 11 },
-            { id: 23, name: "Odciągnięcie barku z gumą w pozycji pochylonej", section: "Rozciąganie", load: "Mocna guma", notes: "Bark całkowicie luźny", reps: 1, time: 90, pause: 3 }
+            { id: 1, name: "Wznosy ramion bokiem nad głowę", section: "Rozgrzewka", load: "0 kg", notes: "Łopatki ściągnięte", reps: 30, work: 2, hold: 0 },
+            { id: 2, name: "Wznosy rąk do przodu z kijem gimnastycznym", section: "Rozgrzewka", load: "Kij gimnastyczny", notes: "Łopatki ściągnięte", reps: 30, work: 2, hold: 0 },
+            { id: 3, name: "Rotacja zewnętrzna i wewnętrzna stawu barkowego z drążkiem", section: "Rozgrzewka", load: "Kij w połowie", notes: "Łopatki luźne", reps: 30, work: 2, hold: 0 },
+            { id: 4, name: "Marsz kolan w podporze przy ścianie", section: "Na stojąco", load: "Ciężar ciała", notes: "Łopatki: wypychnięte", reps: 30, work: 2, hold: 0 },
+            { id: 5, name: "Przysiady na podwyższenie", section: "Na stojąco", load: "Ciężar ciała", notes: "Kontrola osi kończyny", reps: 30, work: 2, hold: 0 },
+            { id: 6, name: "Dotykanie barków w podporze przy ścianie", section: "Na stojąco", load: "Ciężar ciała", notes: "Stabilizacja barków", reps: 30, work: 2, hold: 10 },
+            { id: 7, name: "Wznosy ramion bokiem nad głowę", section: "Hantle", load: "1,25 kg", notes: "Łopatki ściągnięte", reps: 30, work: 2, hold: 0 },
+            { id: 8, name: "Wznosy ramion w literę Y", section: "Hantle", load: "1,25 kg", notes: "Łopatki ściągnięte", reps: 30, work: 3, hold: 0 },
+            { id: 9, name: "Wyciskanie hantli oburącz w staniu", section: "Hantle", load: "1,25 kg", notes: "Ruch nad bark", reps: 30, work: 2, hold: 0 },
+            { id: 10, name: "Odwodzenie ramion w opadzie tułowia", section: "Hantle", load: "1,25 kg", notes: "Łopatki mocno ściągnięte", reps: 30, work: 2, hold: 0 },
+            { id: 11, name: "Naprzemienne wznosy hantli przodem w górę", section: "Hantle", load: "2,5 kg", notes: "Kąt prosty w łokciu", reps: 30, work: 2, hold: 10 },
+            { id: 12, name: "Wiosłowanie z odwiedzeniem łokci", section: "Guma", load: "2 kg", notes: "Praca łopatek", reps: 30, work: 2, hold: 0 },
+            { id: 13, name: "Rotacja zewnętrzna ramienia – lewa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0 },
+            { id: 14, name: "Rotacja zewnętrzna ramienia – prawa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0 },
+            { id: 15, name: "Rotacja wewnętrzna ramienia – lewa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0 },
+            { id: 16, name: "Rotacja wewnętrzna ramienia – prawa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0 },
+            { id: 17, name: "Ściąganie prostych rąk z góry w tył", section: "Guma", load: "2 kg", notes: "Łopatki: ściągnięte", reps: 30, work: 2, hold: 3 },
+            { id: 18, name: "Wyprost rąk z góry w dół", section: "Guma", load: "2 kg", notes: "Łopatki: mocno ściągnięte", reps: 30, work: 2, hold: 3 },
+            { id: 19, name: "Wiosłowanie oburącz stojąc", section: "Guma", load: "3 kg", notes: "Praca łopatek", reps: 30, work: 3, hold: 0 },
+            { id: 20, name: "Wyciskanie hantla leżąc na plecach", section: "Na leżąco", load: "2,5 kg", notes: "Stabilna pozycja", reps: 30, work: 2, hold: 5 },
+            { id: 21, name: "Spięcia brzucha w leżeniu z dotknięciem kolan", section: "Na leżąco", load: "Ciężar ciała", notes: "Kolana zgięte", reps: 30, work: 2, hold: 3 },
+            { id: 22, name: "Naprzemienne rozciąganie klatki piersiowej i barku stojąc", section: "Rozciąganie", load: "Ciężar ciała", notes: "Naprzemiennie lewa/prawa", reps: 6, work: 8, hold: 60 },
+            { id: 23, name: "Odciągnięcie barku z gumą w pozycji pochylonej", section: "Rozciąganie", load: "Mocna guma", notes: "Bark całkowicie luźny", reps: 1, work: 3, hold: 90 }
         ];
 
-        // Stan aplikacji wczytywany z localStorage
-        let exercises = JSON.parse(localStorage.getItem('workout_plan_v1')) || JSON.parse(JSON.stringify(DEFAULT_EXERCISES));
-        let activeIndex = parseInt(localStorage.getItem('workout_active_idx'), 10);
+        // Wczytanie zapisanych danych lub załadowanie nowej wersji planu (v2)
+        let exercises = JSON.parse(localStorage.getItem('workout_plan_v2'));
+        if (!exercises || !Array.isArray(exercises) || exercises.length === 0) {
+            exercises = JSON.parse(JSON.stringify(DEFAULT_EXERCISES));
+            localStorage.setItem('workout_plan_v2', JSON.stringify(exercises));
+        }
+
+        let activeIndex = parseInt(localStorage.getItem('workout_active_idx_v2'), 10);
         if (isNaN(activeIndex) || activeIndex < 0 || activeIndex >= exercises.length) {
             activeIndex = 0;
         }
-        let completedIds = JSON.parse(localStorage.getItem('workout_completed_ids')) || [];
+        let completedIds = JSON.parse(localStorage.getItem('workout_completed_ids_v2')) || [];
 
-        // Ustawienia dźwięku
-        let appSettings = JSON.parse(localStorage.getItem('workout_app_settings')) || {
-            volume: 180, // Domyślnie głośniej (180%)
+        // Ustawienia globalne aplikacji (w tym czas odliczania wstępnego przed "0")
+        let appSettings = JSON.parse(localStorage.getItem('workout_app_settings_v2')) || {
+            prepTime: 5,
+            volume: 180,
             soundType: 'loud_tick'
         };
+        if (typeof appSettings.prepTime !== 'number') appSettings.prepTime = 5;
 
-        // Próba zablokowania orientacji pionowej na telefonie (jeśli przeglądarka pozwala)
+        // Blokada orientacji pionowej
         if (screen.orientation && screen.orientation.lock) {
             screen.orientation.lock('portrait').catch(() => {});
         }
 
-        // Zapobieganie wygaszaniu ekranu telefonu (Wake Lock API)
+        // Utrzymanie podświetlenia ekranu (Wake Lock API)
         let wakeLock = null;
         async function requestWakeLock() {
             try {
@@ -981,7 +1016,7 @@
         });
         requestWakeLock();
 
-        // Licznik całkowitego czasu sesji (uruchamia się automatycznie od razu)
+        // Licznik całkowitego czasu sesji
         let sessionSeconds = 0;
         setInterval(() => {
             sessionSeconds++;
@@ -990,12 +1025,12 @@
             document.getElementById('sessionTimer').innerText = `${mins}:${secs}`;
         }, 1000);
 
-        // Zapis stanu w pamięci telefonu
+        // Zapis stanu w pamięci urządzenia
         function saveState() {
-            localStorage.setItem('workout_plan_v1', JSON.stringify(exercises));
-            localStorage.setItem('workout_active_idx', activeIndex.toString());
-            localStorage.setItem('workout_completed_ids', JSON.stringify(completedIds));
-            localStorage.setItem('workout_app_settings', JSON.stringify(appSettings));
+            localStorage.setItem('workout_plan_v2', JSON.stringify(exercises));
+            localStorage.setItem('workout_active_idx_v2', activeIndex.toString());
+            localStorage.setItem('workout_completed_ids_v2', JSON.stringify(completedIds));
+            localStorage.setItem('workout_app_settings_v2', JSON.stringify(appSettings));
         }
 
         function showToast(text) {
@@ -1005,9 +1040,9 @@
             setTimeout(() => toast.classList.remove('show'), 2500);
         }
 
-        // Generator głośnego i wyraźnego sygnału dźwiękowego (Web Audio API)
+        // Generator cyknięcia dźwiękowego (Web Audio API)
         let audioCtx = null;
-        function playStartSignal(isTest = false) {
+        function playClickSignal(isTest = false) {
             try {
                 if (!audioCtx) {
                     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1020,7 +1055,6 @@
                 if (volMultiplier <= 0 && !isTest) return;
                 const gainLevel = Math.min(3.5, Math.max(0.1, volMultiplier * 1.1));
 
-                // Kompresor zapobiega przesterom przy dużej głośności na głośniku telefonu
                 const compressor = audioCtx.createDynamicsCompressor();
                 compressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
                 compressor.knee.setValueAtTime(10, audioCtx.currentTime);
@@ -1030,7 +1064,6 @@
                 const now = audioCtx.currentTime;
 
                 if (appSettings.soundType === 'loud_tick') {
-                    // Wyraźne, mocne cyknięcie mechaniczne (fala trójkątna + impuls)
                     const osc = audioCtx.createOscillator();
                     const gain = audioCtx.createGain();
                     osc.type = 'triangle';
@@ -1046,7 +1079,6 @@
                     osc.stop(now + 0.06);
 
                 } else if (appSettings.soundType === 'double_click') {
-                    // Podwójny ostry klik
                     [0, 0.08].forEach(offset => {
                         const osc = audioCtx.createOscillator();
                         const gain = audioCtx.createGain();
@@ -1064,12 +1096,11 @@
                     });
 
                 } else if (appSettings.soundType === 'bell_ping') {
-                    // Krótki, dźwięczny impuls (dzwoneczek)
                     const osc = audioCtx.createOscillator();
                     const gain = audioCtx.createGain();
                     osc.type = 'sine';
-                    osc.frequency.setValueAtTime(1046.5, now); // Dźwięk C6
-                    
+                    osc.frequency.setValueAtTime(1046.5, now);
+
                     gain.gain.setValueAtTime(gainLevel, now);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
 
@@ -1083,8 +1114,9 @@
             }
         }
 
-        // Słowniczek liczebników dla syntezatora mowy (1 - 50)
+        // Słowniczek liczebników dla syntezatora mowy (0 - 50)
         const numberWords = {
+            0: "ZERO",
             1: "JEDEN", 2: "DWA", 3: "TRZY", 4: "CZTERY", 5: "PIĘĆ",
             6: "SZEŚĆ", 7: "SIEDEM", 8: "OSIEM", 9: "DZIEWIĘĆ", 10: "DZIESIĘĆ",
             11: "JEDENAŚCIE", 12: "DWANAŚCIE", 13: "TRZYNAŚCIE", 14: "CZTERNAŚCIE", 15: "PIĘTNAŚCIE",
@@ -1103,9 +1135,14 @@
                 if (!text) return;
                 const utterance = new SpeechSynthesisUtterance(text);
                 utterance.lang = 'pl-PL';
-                utterance.rate = 1.05;
+                utterance.rate = 1.1;
                 window.speechSynthesis.speak(utterance);
             }
+        }
+
+        // Formatowanie zapisu 30x(2+0+2)
+        function formatExerciseFormula(ex) {
+            return `${ex.reps}x(${ex.work}+${ex.hold}+${ex.work})`;
         }
 
         // Renderowanie listy ćwiczeń na ekranie
@@ -1118,6 +1155,7 @@
             exercises.forEach((ex, idx) => {
                 const isActive = (idx === activeIndex);
                 const isDone = completedIds.includes(ex.id) && !isActive;
+                const formula = formatExerciseFormula(ex);
 
                 const card = document.createElement('div');
                 card.className = `ex-card ${isActive ? 'active' : ''} ${isDone ? 'completed' : ''}`;
@@ -1130,12 +1168,14 @@
                             <span class="ex-title">${ex.name}</span>
                         </div>
                         <div class="ex-details">
-                            <div class="ex-badges">
-                                <span class="badge">${ex.section}</span>
-                                <span class="badge load">${ex.load}</span>
+                            <div class="ex-details-left">
+                                <div class="ex-badges">
+                                    <span class="badge">${ex.section}</span>
+                                    <span class="badge load">${ex.load}</span>
+                                </div>
+                                <div class="ex-notes">${ex.notes || ''}</div>
                             </div>
-                            <div class="ex-notes">Uwagi: ${ex.notes || 'Brak'}</div>
-                            <div class="ex-timing-preview">${ex.reps}x &nbsp;|&nbsp; Ćwiczenie: ${ex.time}s &nbsp;|&nbsp; Pauza: ${ex.pause}s</div>
+                            <div class="ex-formula-box">${formula}</div>
                         </div>
                     </button>
                     <button class="ex-gear-btn" data-idx="${idx}" aria-label="Opcje i przesuwanie">
@@ -1162,7 +1202,6 @@
             }
         }
 
-        // Płynne przewinięcie aktywnego (podwójnego) przycisku na środek ekranu
         function scrollToActiveCard() {
             setTimeout(() => {
                 const activeCard = document.querySelector('.ex-card.active');
@@ -1187,7 +1226,7 @@
                     isDragging = true;
                     card.classList.add('dragging');
                     if (navigator.vibrate) navigator.vibrate(40);
-                }, 260); // Przytrzymanie 260ms aktywuje tryb przesuwania
+                }, 260);
             };
 
             const onPointerMove = (e) => {
@@ -1240,11 +1279,9 @@
             const movedItem = exercises.splice(fromIdx, 1)[0];
             exercises.splice(toIdx, 0, movedItem);
 
-            // Zachowaj wskazanie aktywnego ćwiczenia po zmianie kolejności
             activeIndex = exercises.indexOf(activeItem);
             if (activeIndex === -1) activeIndex = 0;
 
-            // Przerysuj kolejność w DOM podczas przeciągania
             const listEl = document.getElementById('exerciseList');
             const cards = Array.from(listEl.querySelectorAll('.ex-card'));
             const draggingCard = cards[fromIdx];
@@ -1259,7 +1296,16 @@
             });
         }
 
-        // Logika odliczania pojedynczego ćwiczenia
+        // Nowa logika odliczania pojedynczego ćwiczenia:
+        // 1. Przygotowanie (globalny czas np. 5s)
+        // 2. Lektor mówi "ZERO" ("0")
+        // 3. Pętla dla każdego powtórzenia (1..reps):
+        //    - Praca (np. 2s)
+        //    - Cyknięcie
+        //    - Jeśli Przytrzymanie > 0: Przytrzymanie -> Cyknięcie -> Praca
+        //    - Jeśli Przytrzymanie == 0: od razu Praca (tylko jedno cyknięcie w powtórzeniu!)
+        //    - Lektor wypowiada numer powtórzenia ("1", "2", ... aż do ostatniego)
+        // 4. Po ostatnim odliczeniu: "KONIEC" i automatyczny powrót do kolejnego ćwiczenia.
         let isRunning = false;
         let timerId = null;
 
@@ -1269,6 +1315,10 @@
 
         function countdown(seconds) {
             return new Promise(resolve => {
+                if (seconds <= 0) {
+                    resolve();
+                    return;
+                }
                 let left = seconds;
                 document.getElementById('woClock').innerText = left.toString().padStart(2, '0');
                 timerId = setInterval(() => {
@@ -1307,41 +1357,64 @@
             document.getElementById('woSection').innerText = ex.section;
             document.getElementById('woTitle').innerText = ex.name;
             document.getElementById('woLoad').innerText = ex.load;
-            document.getElementById('woConfigSummary').innerText = `${ex.reps}x  |  Ćw: ${ex.time}s  |  Pauza: ${ex.pause}s`;
-            document.getElementById('woNotes').innerText = `Uwagi: ${ex.notes || 'Brak'}`;
+            document.getElementById('woConfigSummary').innerText = formatExerciseFormula(ex);
+            document.getElementById('woNotes').innerText = ex.notes || '';
+            document.getElementById('woNotes').style.display = ex.notes ? 'block' : 'none';
             document.getElementById('workoutOverlay').classList.add('active');
 
             const phaseEl = document.getElementById('woPhase');
             const repsEl = document.getElementById('woReps');
 
+            // Faza 0: Globalne odliczanie wstępne przed startem ćwiczenia
+            if (appSettings.prepTime > 0) {
+                phaseEl.innerText = "PRZYGOTOWANIE";
+                phaseEl.style.color = "var(--accent-color)";
+                repsEl.innerHTML = `Powtórzenia: <span>0 / ${ex.reps}</span>`;
+                await countdown(appSettings.prepTime);
+                if (!isRunning) return;
+            }
+
+            // Głosowy start: "ZERO" ("0") i od razu załączenie stopera
+            speak(numberWords[0]);
+
             for (let rep = 1; rep <= ex.reps; rep++) {
                 if (!isRunning) break;
 
-                // Faza Pauzy
-                if (ex.pause > 0) {
-                    phaseEl.innerText = "PAUZA";
-                    phaseEl.style.color = "var(--accent-color)";
-                    repsEl.innerHTML = `Powtórzenia: <span>${rep} / ${ex.reps}</span>`;
-                    await countdown(ex.pause);
-                    if (!isRunning) break;
-                }
-
-                // Wyraźny sygnał dźwiękowy na start ćwiczenia
-                playStartSignal();
-
-                // Faza Ćwiczenia
-                phaseEl.innerText = "ĆWICZENIE";
+                // 1. Pierwsza faza PRACY (np. ruch w górę / napięcie)
+                phaseEl.innerText = "PRACA";
                 phaseEl.style.color = "var(--success-color)";
                 repsEl.innerHTML = `Powtórzenia: <span>${rep} / ${ex.reps}</span>`;
-                await countdown(ex.time);
+                await countdown(ex.work);
                 if (!isRunning) break;
 
-                // Lektor wypowiada numer ukończonego powtórzenia
+                // Pierwsze cyknięcie po zakończeniu pierwszej fazy pracy
+                playClickSignal();
+
+                // 2. Jeśli Przytrzymanie > 0: odlicza Przytrzymanie, potem drugie cyknięcie
+                if (ex.hold > 0) {
+                    phaseEl.innerText = "PRZYTRZYMANIE";
+                    phaseEl.style.color = "var(--hold-color)";
+                    repsEl.innerHTML = `Powtórzenia: <span>${rep} / ${ex.reps}</span>`;
+                    await countdown(ex.hold);
+                    if (!isRunning) break;
+
+                    // Drugie cyknięcie po zakończeniu przytrzymania
+                    playClickSignal();
+                }
+
+                // 3. Druga faza PRACY (np. powrót do pozycji wyjściowej)
+                phaseEl.innerText = "PRACA";
+                phaseEl.style.color = "var(--success-color)";
+                repsEl.innerHTML = `Powtórzenia: <span>${rep} / ${ex.reps}</span>`;
+                await countdown(ex.work);
+                if (!isRunning) break;
+
+                // Lektor wypowiada numer ukończonego powtórzenia ("1", "2", ... aż do ostatniego)
                 speak(numberWords[rep] || rep.toString());
 
-                // Po ostatnim powtórzeniu 1 sekunda przerwy przed KONIEC
+                // Krótka pauza na wybrzmienie ostatniego numeru przed komunikatem "KONIEC"
                 if (rep === ex.reps) {
-                    await delay(1000);
+                    await delay(950);
                 }
             }
 
@@ -1395,8 +1468,8 @@
             document.getElementById('editLoad').value = ex.load;
             document.getElementById('editNotes').value = ex.notes;
             document.getElementById('editReps').value = ex.reps;
-            document.getElementById('editTime').value = ex.time;
-            document.getElementById('editPause').value = ex.pause;
+            document.getElementById('editWork').value = ex.work;
+            document.getElementById('editHold').value = ex.hold;
 
             syncEditSliders();
             document.getElementById('editModal').classList.add('active');
@@ -1404,8 +1477,8 @@
 
         function syncEditSliders() {
             document.getElementById('editRepsVal').innerText = document.getElementById('editReps').value;
-            document.getElementById('editTimeVal').innerText = document.getElementById('editTime').value + 's';
-            document.getElementById('editPauseVal').innerText = document.getElementById('editPause').value + 's';
+            document.getElementById('editWorkVal').innerText = document.getElementById('editWork').value + 's';
+            document.getElementById('editHoldVal').innerText = document.getElementById('editHold').value + 's';
         }
 
         function closeEditModal() {
@@ -1422,8 +1495,8 @@
                 load: document.getElementById('editLoad').value.trim() || "Ciężar ciała",
                 notes: document.getElementById('editNotes').value.trim(),
                 reps: parseInt(document.getElementById('editReps').value, 10),
-                time: parseInt(document.getElementById('editTime').value, 10),
-                pause: parseInt(document.getElementById('editPause').value, 10)
+                work: parseInt(document.getElementById('editWork').value, 10),
+                hold: parseInt(document.getElementById('editHold').value, 10)
             };
             saveState();
             renderExerciseList(false);
@@ -1437,9 +1510,9 @@
             document.getElementById('addSection').value = exercises.length > 0 ? exercises[exercises.length - 1].section : "Dodatkowe";
             document.getElementById('addLoad').value = "Ciężar ciała";
             document.getElementById('addNotes').value = "";
-            document.getElementById('addReps').value = 15;
-            document.getElementById('addTime').value = 5;
-            document.getElementById('addPause').value = 3;
+            document.getElementById('addReps').value = 30;
+            document.getElementById('addWork').value = 2;
+            document.getElementById('addHold').value = 0;
 
             syncAddSliders();
             document.getElementById('addModal').classList.add('active');
@@ -1447,8 +1520,8 @@
 
         function syncAddSliders() {
             document.getElementById('addRepsVal').innerText = document.getElementById('addReps').value;
-            document.getElementById('addTimeVal').innerText = document.getElementById('addTime').value + 's';
-            document.getElementById('addPauseVal').innerText = document.getElementById('addPause').value + 's';
+            document.getElementById('addWorkVal').innerText = document.getElementById('addWork').value + 's';
+            document.getElementById('addHoldVal').innerText = document.getElementById('addHold').value + 's';
         }
 
         function closeAddModal() {
@@ -1464,8 +1537,8 @@
                 load: document.getElementById('addLoad').value.trim() || "Ciężar ciała",
                 notes: document.getElementById('addNotes').value.trim(),
                 reps: parseInt(document.getElementById('addReps').value, 10),
-                time: parseInt(document.getElementById('addTime').value, 10),
-                pause: parseInt(document.getElementById('addPause').value, 10)
+                work: parseInt(document.getElementById('addWork').value, 10),
+                hold: parseInt(document.getElementById('addHold').value, 10)
             };
 
             exercises.push(newEx);
@@ -1475,8 +1548,10 @@
             showToast("Dodano nowe ćwiczenie do planu!");
         }
 
-        // Ustawienia ogólne (Dźwięk, Zapis/Odczyt z pliku, Drukowanie)
+        // Ustawienia ogólne (Odliczanie wstępne, Dźwięk, Zapis/Odczyt z pliku, Drukowanie)
         function openGlobalSettings() {
+            document.getElementById('prepTime').value = appSettings.prepTime;
+            document.getElementById('prepVal').innerText = appSettings.prepTime + 's';
             document.getElementById('soundVolume').value = appSettings.volume;
             document.getElementById('volVal').innerText = appSettings.volume + '%';
             document.getElementById('soundType').value = appSettings.soundType;
@@ -1488,8 +1563,10 @@
         }
 
         function updateSoundSettings() {
+            appSettings.prepTime = parseInt(document.getElementById('prepTime').value, 10);
             appSettings.volume = parseInt(document.getElementById('soundVolume').value, 10);
             appSettings.soundType = document.getElementById('soundType').value;
+            document.getElementById('prepVal').innerText = appSettings.prepTime + 's';
             document.getElementById('volVal').innerText = appSettings.volume + '%';
             saveState();
         }
@@ -1510,7 +1587,7 @@
             showToast("Pobrano plik z planem na telefon");
         }
 
-        // Odczyt planu treningowego z pliku z telefonu
+        // Odczyt planu treningowego z pliku z telefonu (z zachowaniem zgodności starszych plików)
         function importPlanFromFile(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1520,7 +1597,16 @@
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].name) {
-                        exercises = parsed;
+                        exercises = parsed.map((item, idx) => ({
+                            id: item.id || (idx + 1),
+                            name: item.name,
+                            section: item.section || "Ogólna",
+                            load: item.load || "Ciężar ciała",
+                            notes: item.notes || "",
+                            reps: parseInt(item.reps, 10) || 30,
+                            work: parseInt(item.work ?? item.time, 10) || 2,
+                            hold: parseInt(item.hold ?? item.pause, 10) || 0
+                        }));
                         activeIndex = 0;
                         completedIds = [];
                         saveState();
@@ -1570,8 +1656,8 @@
                     <td class="center">${ex.load}</td>
                     <td>${ex.notes || ''}</td>
                     <td class="center">${ex.reps}</td>
-                    <td class="center">${ex.time}</td>
-                    <td class="center">${ex.pause}</td>
+                    <td class="center">${ex.work}</td>
+                    <td class="center">${ex.hold}</td>
                 </tr>
             `).join('');
 
@@ -1586,8 +1672,8 @@
                             <th>Obciążenie</th>
                             <th>Uwagi</th>
                             <th>Powtórzenia</th>
-                            <th>Czas [s]</th>
-                            <th>Pauza [s]</th>
+                            <th>Praca [s] x2</th>
+                            <th>Przytrzymanie [s]</th>
                         </tr>
                     </thead>
                     <tbody>
