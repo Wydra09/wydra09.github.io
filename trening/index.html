@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Plan Treningowy</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --card-active-bg: linear-gradient(135deg, #1b5e20, #2e7d32);
+            --card-done-bg: #181818;
+            --accent-color: #ff9800;
+            --success-color: #4caf50;
+            --danger-color: #f44336;
+            --text-color: #ffffff;
+            --subtext-color: #b0bec5;
+            --border-color: #2e2e2e;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        /* Główny układ aplikacji w pionie */
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100dvh;
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: var(--bg-color);
+        }
+
+        /* Górny pasek - Całkowity czas sesji */
+        .top-header {
+            background-color: var(--card-bg);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #2a2a2a;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .session-time-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .session-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            color: var(--subtext-color);
+            text-transform: uppercase;
+        }
+
+        .session-timer {
+            font-size: 28px;
+            font-weight: 900;
+            font-family: monospace, sans-serif;
+            color: var(--accent-color);
+            line-height: 1.1;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .progress-badge {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-color);
+        }
+
+        .icon-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            border: 1px solid #333;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .icon-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+        /* Przewijana lista ćwiczeń */
+        .exercise-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 12px 45vh 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            scroll-behavior: smooth;
+        }
+
+        .exercise-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .exercise-list::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+
+        /* Karta ćwiczenia (Pojedyncza wysokość) */
+        .ex-card {
+            position: relative;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            min-height: 62px;
+            display: flex;
+            align-items: stretch;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+            overflow: hidden;
+        }
+
+        .ex-card.completed {
+            background-color: var(--card-done-bg);
+            border-color: #242424;
+            opacity: 0.72;
+        }
+
+        .ex-card.completed .ex-title {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        /* Aktywne ćwiczenie (Podwójna wysokość) */
+        .ex-card.active {
+            background: var(--card-active-bg);
+            border: 2px solid #66bb6a;
+            min-height: 136px;
+            box-shadow: 0 8px 24px rgba(46, 125, 50, 0.45);
+        }
+
+        /* Stan przeciągania */
+        .ex-card.dragging {
+            opacity: 0.92;
+            transform: scale(1.03);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8);
+            border: 2px dashed var(--accent-color);
+            z-index: 50;
+        }
+
+        .ex-main-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            color: inherit;
+            text-align: left;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            cursor: pointer;
+            min-width: 0;
+        }
+
+        .ex-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .ex-number {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--accent-color);
+            background: rgba(0, 0, 0, 0.35);
+            padding: 2px 7px;
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        .ex-card.active .ex-number {
+            color: #fff;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .ex-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-color);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ex-card.active .ex-title {
+            font-size: 19px;
+            font-weight: 800;
+            white-space: normal;
+            line-height: 1.25;
+            margin-bottom: 8px;
+        }
+
+        /* Szczegóły widoczne TYLKO w podwójnym (aktywnym) przycisku */
+        .ex-details {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            width: 100%;
+        }
+
+        .ex-card.active .ex-details {
+            display: flex;
+        }
+
+        .ex-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .badge {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.32);
+            color: #f1f8e9;
+        }
+
+        .badge.load {
+            background: rgba(255, 152, 0, 0.25);
+            color: #ffe082;
+            border: 1px solid rgba(255, 152, 0, 0.4);
+        }
+
+        .ex-notes {
+            font-size: 13px;
+            color: #e8f5e9;
+            font-style: italic;
+            opacity: 0.95;
+        }
+
+        .ex-timing-preview {
+            font-size: 13px;
+            font-weight: 800;
+            color: #fff;
+            margin-top: 2px;
+            letter-spacing: 0.4px;
+        }
+
+        /* Przycisk koła zębatego przy każdym ćwiczeniu (klik = edycja, przytrzymanie = przesuwanie) */
+        .ex-gear-btn {
+            width: 54px;
+            background: rgba(0, 0, 0, 0.2);
+            border: none;
+            border-left: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--subtext-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            cursor: grab;
+            touch-action: none;
+            flex-shrink: 0;
+        }
+
+        .ex-card.active .ex-gear-btn {
+            color: #ffffff;
+            background: rgba(0, 0, 0, 0.25);
+        }
+
+        .ex-gear-btn:active {
+            cursor: grabbing;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .ex-gear-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+        .drag-hint {
+            font-size: 9px;
+            text-transform: uppercase;
+            opacity: 0.7;
+            letter-spacing: 0.5px;
+        }
+
+        /* Przycisk dodawania nowego ćwiczenia na końcu listy */
+        .btn-add-exercise {
+            width: 100%;
+            min-height: 58px;
+            background: rgba(255, 152, 0, 0.12);
+            border: 2px dashed rgba(255, 152, 0, 0.45);
+            border-radius: 14px;
+            color: var(--accent-color);
+            font-size: 16px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            margin-top: 4px;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        .btn-add-exercise:active {
+            transform: scale(0.98);
+            background: rgba(255, 152, 0, 0.25);
+        }
+
+        /* Pełnoekranowe Okno Aktywnego Ćwiczenia (Stoper) */
+        .workout-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: var(--bg-color);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px 18px 28px 18px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .workout-overlay.active {
+            display: flex;
+        }
+
+        .wo-header {
+            text-align: center;
+            background: var(--card-bg);
+            padding: 16px;
+            border-radius: 18px;
+            border: 1px solid #2e2e2e;
+        }
+
+        .wo-section {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 4px;
+        }
+
+        .wo-title {
+            font-size: 22px;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.25;
+            margin-bottom: 10px;
+        }
+
+        .wo-meta {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .wo-pill {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .wo-pill.highlight {
+            background: rgba(255, 152, 0, 0.2);
+            color: #ffcc80;
+            border: 1px solid rgba(255, 152, 0, 0.4);
+        }
+
+        .wo-notes {
+            font-size: 15px;
+            color: #cfd8dc;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-top: 6px;
+        }
+
+        .wo-timer-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 24px 16px;
+            text-align: center;
+            border: 2px solid #2e2e2e;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            my: auto;
+        }
+
+        .wo-phase {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .wo-clock {
+            font-size: 96px;
+            font-weight: 900;
+            font-family: monospace, sans-serif;
+            line-height: 1;
+            margin: 10px 0;
+        }
+
+        .wo-reps {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--subtext-color);
+        }
+
+        .wo-reps span {
+            color: #fff;
+            font-weight: 900;
+        }
+
+        .wo-stop-btn {
+            width: 100%;
+            height: 64px;
+            background: linear-gradient(135deg, #d32f2f, #b71c1c);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(211, 47, 47, 0.4);
+        }
+
+        .wo-stop-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Modale (Edycja Ćwiczenia oraz Ustawienia Ogólne) */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+            padding: 16px;
+        }
+
+        .modal-backdrop.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 440px;
+            max-height: 90dvh;
+            overflow-y: auto;
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid #3a3a3a;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7);
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--accent-color);
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: var(--subtext-color);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .form-label span.val {
+            color: #fff;
+            font-weight: 800;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .form-input:focus, .form-select:focus {
+            border-color: var(--accent-color);
+        }
+
+        input[type=range] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #3a3a3a;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-modal {
+            flex: 1;
+            padding: 13px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .btn-save { background: var(--success-color); color: #fff; }
+        .btn-cancel { background: #3a3a3a; color: #fff; }
+        .btn-accent { background: var(--accent-color); color: #000; }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .tool-btn {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 12px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .tool-btn:active {
+            background: #383838;
+        }
+
+        .tool-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--accent-color);
+        }
+
+        .tool-btn.full-width {
+            grid-column: span 2;
+        }
+
+        /* Powiadomienie (Toast zamiast alert()) */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #323232;
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+            border-left: 4px solid var(--accent-color);
+            z-index: 500;
+            transition: transform 0.25s ease;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Arkusz do drukowania (ukryty na ekranie, widoczny przy drukowaniu) */
+        #printArea {
+            display: none;
+        }
+
+        @media print {
+            html, body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            .app-shell, .workout-overlay, .modal-backdrop, .toast {
+                display: none !important;
+            }
+            #printArea {
+                display: block !important;
+                width: 100%;
+                padding: 10px;
+                font-family: Arial, sans-serif;
+            }
+            #printArea h2 {
+                text-align: center;
+                margin-bottom: 12px;
+                font-size: 18px;
+                color: #000;
+            }
+            #printArea table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 11px;
+            }
+            #printArea th, #printArea td {
+                border: 1px solid #444;
+                padding: 6px 8px;
+                text-align: left;
+            }
+            #printArea th {
+                background-color: #e8eef5 !important;
+                font-weight: bold;
+                text-align: center;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            #printArea td.center {
+                text-align: center;
+            }
+            #printArea tr:nth-child(even) td {
+                background-color: #f7f9fc !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-shell">
+        <!-- Górny pasek z czasem sesji i ustawieniami ogólnymi -->
+        <header class="top-header">
+            <div class="session-time-box">
+                <span class="session-label">Całkowity czas sesji</span>
+                <span class="session-timer" id="sessionTimer">00:00</span>
+            </div>
+
+            <div class="header-actions">
+                <div class="progress-badge" id="progressBadge">1 / 23</div>
+                <button class="icon-btn" onclick="openGlobalSettings()" aria-label="Ustawienia ogólne">
+                    <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Lista ćwiczeń -->
+        <main class="exercise-list" id="exerciseList"></main>
+    </div>
+
+    <!-- Okno Aktywnego Ćwiczenia (Stoper) -->
+    <div class="workout-overlay" id="workoutOverlay">
+        <div class="wo-header">
+            <div class="wo-section" id="woSection">ROZGRZEWKA</div>
+            <div class="wo-title" id="woTitle">Wznosy ramion bokiem nad głowę</div>
+            <div class="wo-meta">
+                <div class="wo-pill highlight" id="woLoad">0 kg</div>
+                <div class="wo-pill" id="woConfigSummary">30x 3s / 3s</div>
+            </div>
+            <div class="wo-notes" id="woNotes">Łopatki ściągnięte</div>
+        </div>
+
+        <div class="wo-timer-card">
+            <div class="wo-phase" id="woPhase" style="color: var(--accent-color);">PAUZA</div>
+            <div class="wo-clock" id="woClock">03</div>
+            <div class="wo-reps" id="woReps">Powtórzenia: <span>1 / 30</span></div>
+        </div>
+
+        <button class="wo-stop-btn" onclick="stopExercise()">ZATRZYMAJ</button>
+    </div>
+
+    <!-- Modal Edycji Pojedynczego Ćwiczenia -->
+    <div class="modal-backdrop" id="editModal">
+        <div class="modal-box">
+            <div class="modal-title" id="editModalTitle">Edycja ćwiczenia</div>
+
+            <div class="form-group">
+                <label class="form-label"><span>Nazwa ćwiczenia:</span></label>
+                <input type="text" class="form-input" id="editName">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><span>Sekcja:</span></label>
+                <input type="text" class="form-input" id="editSection">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><span>Obciążenie:</span></label>
+                <input type="text" class="form-input" id="editLoad">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><span>Uwagi:</span></label>
+                <input type="text" class="form-input" id="editNotes">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>Powtórzenia (1 - 50):</span>
+                    <span class="val" id="editRepsVal">30</span>
+                </label>
+                <input type="range" id="editReps" min="1" max="50" oninput="syncEditSliders()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>Czas ćwiczenia [s] (1 - 120):</span>
+                    <span class="val" id="editTimeVal">3s</span>
+                </label>
+                <input type="range" id="editTime" min="1" max="120" oninput="syncEditSliders()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>Pauza [s] (0 - 30):</span>
+                    <span class="val" id="editPauseVal">3s</span>
+                </label>
+                <input type="range" id="editPause" min="0" max="30" oninput="syncEditSliders()">
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-modal btn-cancel" onclick="closeEditModal()">Anuluj</button>
+                <button class="btn-modal btn-save" onclick="saveExerciseEdit()">Zapisz</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Dodawania Nowego Ćwiczenia -->
+    <div class="modal-backdrop" id="addModal">
+        <div class="modal-box">
+            <div class="modal-title">Dodaj nowe ćwiczenie</div>
+
+            <div class="form-group">
+                <label class="form-label"><span>Nazwa ćwiczenia:</span></label>
+                <input type="text" class="form-input" id="addName" placeholder="np. Wznosy ramion bokiem">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><span>Sekcja:</span></label>
+                <input type="text" class="form-input" id="addSection" value="Dodatkowe">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><span>Obciążenie:</span></label>
+                <input type="text" class="form-input" id="addLoad" value="Ciężar ciała">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><span>Uwagi:</span></label>
+                <input type="text" class="form-input" id="addNotes" placeholder="np. Łopatki ściągnięte">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>Powtórzenia (1 - 50):</span>
+                    <span class="val" id="addRepsVal">15</span>
+                </label>
+                <input type="range" id="addReps" min="1" max="50" value="15" oninput="syncAddSliders()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>Czas ćwiczenia [s] (1 - 120):</span>
+                    <span class="val" id="addTimeVal">5s</span>
+                </label>
+                <input type="range" id="addTime" min="1" max="120" value="5" oninput="syncAddSliders()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>Pauza [s] (0 - 30):</span>
+                    <span class="val" id="addPauseVal">3s</span>
+                </label>
+                <input type="range" id="addPause" min="0" max="30" value="3" oninput="syncAddSliders()">
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-modal btn-cancel" onclick="closeAddModal()">Anuluj</button>
+                <button class="btn-modal btn-save" onclick="saveNewExercise()">Dodaj do planu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ustawień Ogólnych Aplikacji (Dźwięk, Zapis/Odczyt, Drukowanie) -->
+    <div class="modal-backdrop" id="globalModal">
+        <div class="modal-box">
+            <div class="modal-title">Ustawienia Aplikacji</div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>Głośność sygnału startu:</span>
+                    <span class="val" id="volVal">100%</span>
+                </label>
+                <input type="range" id="soundVolume" min="0" max="300" step="10" oninput="updateSoundSettings()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><span>Rodzaj sygnału startu ćwiczenia:</span></label>
+                <select class="form-select" id="soundType" onchange="updateSoundSettings()">
+                    <option value="loud_tick">Głośne cyknięcie mechaniczne</option>
+                    <option value="double_click">Wyrazisty podwójny klik</option>
+                    <option value="bell_ping">Krótki gong / impuls</option>
+                </select>
+            </div>
+
+            <button class="btn-modal btn-accent" style="width: 100%; margin-bottom: 18px;" onclick="playStartSignal(true)">
+                🔊 Testuj dźwięk startu
+            </button>
+
+            <div class="form-label"><span>Zarządzanie planem i wydruk:</span></div>
+            <div class="tools-grid">
+                <button class="tool-btn" onclick="exportPlanToFile()">
+                    <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                    <span>Zapisz plik na tel.</span>
+                </button>
+
+                <button class="tool-btn" onclick="document.getElementById('importFileInput').click()">
+                    <svg viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+                    <span>Wczytaj z tel.</span>
+                </button>
+                <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="importPlanFromFile(event)">
+
+                <button class="tool-btn" onclick="printWorkoutPlan()">
+                    <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+                    <span>Drukuj tabelę</span>
+                </button>
+
+                <button class="tool-btn" onclick="resetWorkoutProgress()">
+                    <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                    <span>Od nowa (od 1. ćw.)</span>
+                </button>
+
+                <button class="tool-btn full-width" onclick="restoreDefaultPlan()">
+                    <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+                    <span>Przywróć oryginalną tabelę z arkusza</span>
+                </button>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-modal btn-cancel" onclick="closeGlobalSettings()">Zamknij</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Powiadomienie Toast -->
+    <div class="toast" id="toastMsg">Zapisano zmiany</div>
+
+    <!-- Kontener do generowania wydruku tabeli -->
+    <div id="printArea"></div>
+
+    <script>
+        // Domyślny plan treningowy przepisany dokładnie z załączonej tabeli
+        const DEFAULT_EXERCISES = [
+            { id: 1, name: "Wznosy ramion bokiem nad głowę", section: "Rozgrzewka", load: "0 kg", notes: "Łopatki ściągnięte", reps: 30, time: 3, pause: 3 },
+            { id: 2, name: "Wznosy rąk do przodu z kijem gimnastycznym", section: "Rozgrzewka", load: "Kij gimnastyczny", notes: "Łopatki ściągnięte", reps: 30, time: 3, pause: 3 },
+            { id: 3, name: "Rotacja zewnętrzna i wewnętrzna stawu barkowego z drążkiem", section: "Rozgrzewka", load: "Kij w połowie", notes: "Łopatki luźne", reps: 30, time: 1, pause: 3 },
+            { id: 4, name: "Marsz kolan w podporze przy ścianie", section: "Na stojąco", load: "Ciężar ciała", notes: "Łopatki: wypychnięte", reps: 30, time: 1, pause: 2 },
+            { id: 5, name: "Przysiady na podwyższenie", section: "Na stojąco", load: "Ciężar ciała", notes: "Kontrola osi kończyny", reps: 30, time: 1, pause: 3 },
+            { id: 6, name: "Dptykanie barków w podporze przy scianie", section: "Na stojąco", load: "Ciężar ciała", notes: "Stabilizacja barków", reps: 30, time: 20, pause: 2 },
+            { id: 7, name: "Wznosy ramion bokiem nad głowę", section: "Hantle", load: "1,25 kg", notes: "Łopatki ściągnięte", reps: 30, time: 1, pause: 3 },
+            { id: 8, name: "Wznosy ramion w literę Y", section: "Hantle", load: "1,25 kg", notes: "Łopatki ściągnięte", reps: 30, time: 1, pause: 3 },
+            { id: 9, name: "Wyciskanie hantli oburącz w staniu", section: "Hantle", load: "1,25 kg", notes: "Ruch nad bark", reps: 30, time: 1, pause: 3 },
+            { id: 10, name: "Odwodzenie ramion w opadzie tułowia", section: "Hantle", load: "1,25 kg", notes: "Łopatki mocno ściągnięte", reps: 30, time: 1, pause: 3 },
+            { id: 11, name: "Naprzemienne wznosy hantli przodem w górę", section: "Hantle", load: "2,5 kg", notes: "Kąt prosty w łokciu", reps: 30, time: 10, pause: 3 },
+            { id: 12, name: "Wiosłowanie z odwiedzeniem łokci", section: "Guma", load: "2 kg", notes: "Praca łopatek", reps: 30, time: 1, pause: 4 },
+            { id: 13, name: "Rotacja zewnętrzna ramienia – lewa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, time: 1, pause: 3 },
+            { id: 14, name: "Rotacja zewnętrzna ramienia – prawa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, time: 1, pause: 3 },
+            { id: 15, name: "Rotacja wewnętrzna ramienia – lewa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, time: 1, pause: 3 },
+            { id: 16, name: "Rotacja wewnętrzna ramienia – prawa ręka", section: "Guma", load: "2 kg", notes: "Łokieć przy ciele", reps: 30, time: 1, pause: 3 },
+            { id: 17, name: "Ściąganie prostych rąk z góry w tył", section: "Guma", load: "2 kg", notes: "Łopatki: ściągnięte", reps: 30, time: 3, pause: 4 },
+            { id: 18, name: "Wyprost rąk z góry w dół", section: "Guma", load: "2 kg", notes: "Łopatki: mocno ściągnięte", reps: 30, time: 3, pause: 4 },
+            { id: 19, name: "Wiosłowanie oburącz stojąc", section: "Guma", load: "3 kg", notes: "Praca łopatek", reps: 30, time: 1, pause: 4 },
+            { id: 20, name: "Wyciskanie hantla leżąc na plecach", section: "Na leżąco", load: "2,5 kg", notes: "Stabilna pozycja", reps: 30, time: 5, pause: 3 },
+            { id: 21, name: "Spięcia brzucha w leżeniu z dotknięciem kolan", section: "Na leżąco", load: "Ciężar ciała", notes: "Kolana zgięte", reps: 30, time: 3, pause: 3 },
+            { id: 22, name: "Rozciąganie klatki piersiowej i barku w leżeniu na boku", section: "Rozciąganie", load: "Ciężar ciała", notes: "Naprzemiennie lewa/prawa", reps: 6, time: 60, pause: 11 },
+            { id: 23, name: "Odciągnięcie barku z gumą w pozycji pochylonej", section: "Rozciąganie", load: "Mocna guma", notes: "Bark całkowicie luźny", reps: 1, time: 90, pause: 3 }
+        ];
+
+        // Stan aplikacji wczytywany z localStorage
+        let exercises = JSON.parse(localStorage.getItem('workout_plan_v1')) || JSON.parse(JSON.stringify(DEFAULT_EXERCISES));
+        let activeIndex = parseInt(localStorage.getItem('workout_active_idx'), 10);
+        if (isNaN(activeIndex) || activeIndex < 0 || activeIndex >= exercises.length) {
+            activeIndex = 0;
+        }
+        let completedIds = JSON.parse(localStorage.getItem('workout_completed_ids')) || [];
+
+        // Ustawienia dźwięku
+        let appSettings = JSON.parse(localStorage.getItem('workout_app_settings')) || {
+            volume: 180, // Domyślnie głośniej (180%)
+            soundType: 'loud_tick'
+        };
+
+        // Próba zablokowania orientacji pionowej na telefonie (jeśli przeglądarka pozwala)
+        if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('portrait').catch(() => {});
+        }
+
+        // Zapobieganie wygaszaniu ekranu telefonu (Wake Lock API)
+        let wakeLock = null;
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (e) {}
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') requestWakeLock();
+        });
+        requestWakeLock();
+
+        // Licznik całkowitego czasu sesji (uruchamia się automatycznie od razu)
+        let sessionSeconds = 0;
+        setInterval(() => {
+            sessionSeconds++;
+            const mins = Math.floor(sessionSeconds / 60).toString().padStart(2, '0');
+            const secs = (sessionSeconds % 60).toString().padStart(2, '0');
+            document.getElementById('sessionTimer').innerText = `${mins}:${secs}`;
+        }, 1000);
+
+        // Zapis stanu w pamięci telefonu
+        function saveState() {
+            localStorage.setItem('workout_plan_v1', JSON.stringify(exercises));
+            localStorage.setItem('workout_active_idx', activeIndex.toString());
+            localStorage.setItem('workout_completed_ids', JSON.stringify(completedIds));
+            localStorage.setItem('workout_app_settings', JSON.stringify(appSettings));
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById('toastMsg');
+            toast.innerText = text;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // Generator głośnego i wyraźnego sygnału dźwiękowego (Web Audio API)
+        let audioCtx = null;
+        function playStartSignal(isTest = false) {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const volMultiplier = (appSettings.volume / 100);
+                if (volMultiplier <= 0 && !isTest) return;
+                const gainLevel = Math.min(3.5, Math.max(0.1, volMultiplier * 1.1));
+
+                // Kompresor zapobiega przesterom przy dużej głośności na głośniku telefonu
+                const compressor = audioCtx.createDynamicsCompressor();
+                compressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
+                compressor.knee.setValueAtTime(10, audioCtx.currentTime);
+                compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
+                compressor.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (appSettings.soundType === 'loud_tick') {
+                    // Wyraźne, mocne cyknięcie mechaniczne (fala trójkątna + impuls)
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(1650, now);
+                    osc.frequency.exponentialRampToValueAtTime(220, now + 0.055);
+
+                    gain.gain.setValueAtTime(gainLevel, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+                    osc.connect(gain);
+                    gain.connect(compressor);
+                    osc.start(now);
+                    osc.stop(now + 0.06);
+
+                } else if (appSettings.soundType === 'double_click') {
+                    // Podwójny ostry klik
+                    [0, 0.08].forEach(offset => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(1400, now + offset);
+                        osc.frequency.exponentialRampToValueAtTime(350, now + offset + 0.04);
+
+                        gain.gain.setValueAtTime(gainLevel * 0.7, now + offset);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.04);
+
+                        osc.connect(gain);
+                        gain.connect(compressor);
+                        osc.start(now + offset);
+                        osc.stop(now + offset + 0.045);
+                    });
+
+                } else if (appSettings.soundType === 'bell_ping') {
+                    // Krótki, dźwięczny impuls (dzwoneczek)
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1046.5, now); // Dźwięk C6
+                    
+                    gain.gain.setValueAtTime(gainLevel, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+                    osc.connect(gain);
+                    gain.connect(compressor);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                }
+            } catch (e) {
+                console.warn("Błąd audio:", e);
+            }
+        }
+
+        // Słowniczek liczebników dla syntezatora mowy (1 - 50)
+        const numberWords = {
+            1: "JEDEN", 2: "DWA", 3: "TRZY", 4: "CZTERY", 5: "PIĘĆ",
+            6: "SZEŚĆ", 7: "SIEDEM", 8: "OSIEM", 9: "DZIEWIĘĆ", 10: "DZIESIĘĆ",
+            11: "JEDENAŚCIE", 12: "DWANAŚCIE", 13: "TRZYNAŚCIE", 14: "CZTERNAŚCIE", 15: "PIĘTNAŚCIE",
+            16: "SZESNAŚCIE", 17: "SIEDEMNAŚCIE", 18: "OSIEMNAŚCIE", 19: "DZIEWIĘTNAŚCIE", 20: "DWADZIEŚCIA",
+            21: "DWADZIEŚCIA JEDEN", 22: "DWADZIEŚCIA DWA", 23: "DWADZIEŚCIA TRZY", 24: "DWADZIEŚCIA CZTERY", 25: "DWADZIEŚCIA PIĘĆ",
+            26: "DWADZIEŚCIA SZEŚĆ", 27: "DWADZIEŚCIA SIEDEM", 28: "DWADZIEŚCIA OSIEM", 29: "DWADZIEŚCIA DZIEWIĘĆ", 30: "TRZYDZIEŚCI",
+            31: "TRZYDZIEŚCI JEDEN", 32: "TRZYDZIEŚCI DWA", 33: "TRZYDZIEŚCI TRZY", 34: "TRZYDZIEŚCI CZTERY", 35: "TRZYDZIEŚCI PIĘĆ",
+            36: "TRZYDZIEŚCI SZEŚĆ", 37: "TRZYDZIEŚCI SIEDEM", 38: "TRZYDZIEŚCI OSIEM", 39: "TRZYDZIEŚCI DZIEWIĘĆ", 40: "CZTERDZIEŚCI",
+            41: "CZTERDZIEŚCI JEDEN", 42: "CZTERDZIEŚCI DWA", 43: "CZTERDZIEŚCI TRZY", 44: "CZTERDZIEŚCI CZTERY", 45: "CZTERDZIEŚCI PIĘĆ",
+            46: "CZTERDZIEŚCI SZEŚĆ", 47: "CZTERDZIEŚCI SIEDEM", 48: "CZTERDZIEŚCI OSIEM", 49: "CZTERDZIEŚCI DZIEWIĘĆ", 50: "PIĘĆDZIESIĄT"
+        };
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                if (!text) return;
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'pl-PL';
+                utterance.rate = 1.05;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Renderowanie listy ćwiczeń na ekranie
+        function renderExerciseList(shouldScroll = true) {
+            const listEl = document.getElementById('exerciseList');
+            listEl.innerHTML = '';
+
+            document.getElementById('progressBadge').innerText = `${Math.min(activeIndex + 1, exercises.length)} / ${exercises.length}`;
+
+            exercises.forEach((ex, idx) => {
+                const isActive = (idx === activeIndex);
+                const isDone = completedIds.includes(ex.id) && !isActive;
+
+                const card = document.createElement('div');
+                card.className = `ex-card ${isActive ? 'active' : ''} ${isDone ? 'completed' : ''}`;
+                card.dataset.index = idx;
+
+                card.innerHTML = `
+                    <button class="ex-main-btn" onclick="selectAndStartExercise(${idx})">
+                        <div class="ex-title-row">
+                            <span class="ex-number">${idx + 1}.</span>
+                            <span class="ex-title">${ex.name}</span>
+                        </div>
+                        <div class="ex-details">
+                            <div class="ex-badges">
+                                <span class="badge">${ex.section}</span>
+                                <span class="badge load">${ex.load}</span>
+                            </div>
+                            <div class="ex-notes">Uwagi: ${ex.notes || 'Brak'}</div>
+                            <div class="ex-timing-preview">${ex.reps}x &nbsp;|&nbsp; Ćwiczenie: ${ex.time}s &nbsp;|&nbsp; Pauza: ${ex.pause}s</div>
+                        </div>
+                    </button>
+                    <button class="ex-gear-btn" data-idx="${idx}" aria-label="Opcje i przesuwanie">
+                        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                        <span class="drag-hint">Edytuj</span>
+                    </button>
+                `;
+
+                const gearBtn = card.querySelector('.ex-gear-btn');
+                attachGearInteractions(gearBtn, idx, card);
+
+                listEl.appendChild(card);
+            });
+
+            // Przycisk dodania kolejnego ćwiczenia na końcu listy
+            const addBtn = document.createElement('button');
+            addBtn.className = 'btn-add-exercise';
+            addBtn.onclick = openAddModal;
+            addBtn.innerHTML = `<span style="font-size: 22px; line-height: 1;">+</span> Dodaj kolejne ćwiczenie`;
+            listEl.appendChild(addBtn);
+
+            if (shouldScroll) {
+                scrollToActiveCard();
+            }
+        }
+
+        // Płynne przewinięcie aktywnego (podwójnego) przycisku na środek ekranu
+        function scrollToActiveCard() {
+            setTimeout(() => {
+                const activeCard = document.querySelector('.ex-card.active');
+                if (activeCard) {
+                    activeCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 80);
+        }
+
+        // Obsługa koła zębatego: krótkie kliknięcie = edycja, przytrzymanie = przeciąganie w górę/dół listy
+        function attachGearInteractions(btn, idx, card) {
+            let pressTimer = null;
+            let isDragging = false;
+            let isPointerActive = false;
+
+            const onPointerDown = (e) => {
+                e.stopPropagation();
+                isPointerActive = true;
+                isDragging = false;
+
+                pressTimer = setTimeout(() => {
+                    isDragging = true;
+                    card.classList.add('dragging');
+                    if (navigator.vibrate) navigator.vibrate(40);
+                }, 260); // Przytrzymanie 260ms aktywuje tryb przesuwania
+            };
+
+            const onPointerMove = (e) => {
+                if (!isPointerActive || !isDragging) return;
+                e.preventDefault();
+                const currentY = e.clientY || (e.touches && e.touches[0].clientY);
+                const listEl = document.getElementById('exerciseList');
+                const cards = Array.from(listEl.querySelectorAll('.ex-card'));
+                const currentIdx = parseInt(card.dataset.index, 10);
+
+                for (let i = 0; i < cards.length; i++) {
+                    if (i === currentIdx) continue;
+                    const rect = cards[i].getBoundingClientRect();
+                    const midY = rect.top + rect.height / 2;
+
+                    if (currentIdx < i && currentY > midY) {
+                        swapExercises(currentIdx, i);
+                        break;
+                    } else if (currentIdx > i && currentY < midY) {
+                        swapExercises(currentIdx, i);
+                        break;
+                    }
+                }
+            };
+
+            const onPointerUp = (e) => {
+                if (!isPointerActive) return;
+                isPointerActive = false;
+                clearTimeout(pressTimer);
+
+                if (isDragging) {
+                    isDragging = false;
+                    card.classList.remove('dragging');
+                    saveState();
+                    renderExerciseList(false);
+                    showToast("Zmieniono kolejność ćwiczeń");
+                } else {
+                    const actualIdx = parseInt(card.dataset.index, 10);
+                    openEditModal(actualIdx);
+                }
+            };
+
+            btn.addEventListener('pointerdown', onPointerDown);
+            window.addEventListener('pointermove', onPointerMove, { passive: false });
+            window.addEventListener('pointerup', onPointerUp);
+        }
+
+        function swapExercises(fromIdx, toIdx) {
+            const activeItem = exercises[activeIndex];
+            const movedItem = exercises.splice(fromIdx, 1)[0];
+            exercises.splice(toIdx, 0, movedItem);
+
+            // Zachowaj wskazanie aktywnego ćwiczenia po zmianie kolejności
+            activeIndex = exercises.indexOf(activeItem);
+            if (activeIndex === -1) activeIndex = 0;
+
+            // Przerysuj kolejność w DOM podczas przeciągania
+            const listEl = document.getElementById('exerciseList');
+            const cards = Array.from(listEl.querySelectorAll('.ex-card'));
+            const draggingCard = cards[fromIdx];
+            if (fromIdx < toIdx) {
+                listEl.insertBefore(draggingCard, cards[toIdx].nextSibling);
+            } else {
+                listEl.insertBefore(draggingCard, cards[toIdx]);
+            }
+            Array.from(listEl.querySelectorAll('.ex-card')).forEach((el, newIndex) => {
+                el.dataset.index = newIndex;
+                el.querySelector('.ex-number').innerText = `${newIndex + 1}.`;
+            });
+        }
+
+        // Logika odliczania pojedynczego ćwiczenia
+        let isRunning = false;
+        let timerId = null;
+
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function countdown(seconds) {
+            return new Promise(resolve => {
+                let left = seconds;
+                document.getElementById('woClock').innerText = left.toString().padStart(2, '0');
+                timerId = setInterval(() => {
+                    left--;
+                    if (left >= 0) {
+                        document.getElementById('woClock').innerText = left.toString().padStart(2, '0');
+                    }
+                    if (left <= 0) {
+                        clearInterval(timerId);
+                        timerId = null;
+                        resolve();
+                    }
+                }, 1000);
+            });
+        }
+
+        async function selectAndStartExercise(idx) {
+            activeIndex = idx;
+            saveState();
+            renderExerciseList(false);
+            await startExercise(idx);
+        }
+
+        async function startExercise(idx) {
+            if (isRunning) stopExercise();
+
+            // Odblokuj audio i mowę na urządzeniach mobilnych
+            speak("");
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const ex = exercises[idx];
+            isRunning = true;
+
+            // Wypełnij okno aktywnego ćwiczenia danymi
+            document.getElementById('woSection').innerText = ex.section;
+            document.getElementById('woTitle').innerText = ex.name;
+            document.getElementById('woLoad').innerText = ex.load;
+            document.getElementById('woConfigSummary').innerText = `${ex.reps}x  |  Ćw: ${ex.time}s  |  Pauza: ${ex.pause}s`;
+            document.getElementById('woNotes').innerText = `Uwagi: ${ex.notes || 'Brak'}`;
+            document.getElementById('workoutOverlay').classList.add('active');
+
+            const phaseEl = document.getElementById('woPhase');
+            const repsEl = document.getElementById('woReps');
+
+            for (let rep = 1; rep <= ex.reps; rep++) {
+                if (!isRunning) break;
+
+                // Faza Pauzy
+                if (ex.pause > 0) {
+                    phaseEl.innerText = "PAUZA";
+                    phaseEl.style.color = "var(--accent-color)";
+                    repsEl.innerHTML = `Powtórzenia: <span>${rep} / ${ex.reps}</span>`;
+                    await countdown(ex.pause);
+                    if (!isRunning) break;
+                }
+
+                // Wyraźny sygnał dźwiękowy na start ćwiczenia
+                playStartSignal();
+
+                // Faza Ćwiczenia
+                phaseEl.innerText = "ĆWICZENIE";
+                phaseEl.style.color = "var(--success-color)";
+                repsEl.innerHTML = `Powtórzenia: <span>${rep} / ${ex.reps}</span>`;
+                await countdown(ex.time);
+                if (!isRunning) break;
+
+                // Lektor wypowiada numer ukończonego powtórzenia
+                speak(numberWords[rep] || rep.toString());
+
+                // Po ostatnim powtórzeniu 1 sekunda przerwy przed KONIEC
+                if (rep === ex.reps) {
+                    await delay(1000);
+                }
+            }
+
+            if (isRunning) {
+                phaseEl.innerText = "KONIEC";
+                phaseEl.style.color = "#ffffff";
+                document.getElementById('woClock').innerText = "00";
+                speak("KONIEC");
+                await delay(1300);
+
+                // Oznacz ćwiczenie jako zaliczone i przejdź automatycznie do następnego
+                if (!completedIds.includes(ex.id)) {
+                    completedIds.push(ex.id);
+                }
+                if (activeIndex < exercises.length - 1) {
+                    activeIndex++;
+                } else {
+                    showToast("Gratulacje! Cały plan treningowy ukończony!");
+                }
+
+                isRunning = false;
+                document.getElementById('workoutOverlay').classList.remove('active');
+                saveState();
+                renderExerciseList(true);
+            }
+        }
+
+        function stopExercise() {
+            isRunning = false;
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            document.getElementById('workoutOverlay').classList.remove('active');
+            renderExerciseList(true);
+        }
+
+        // Edycja pojedynczego ćwiczenia
+        let editingIndex = null;
+
+        function openEditModal(idx) {
+            editingIndex = idx;
+            const ex = exercises[idx];
+
+            document.getElementById('editModalTitle').innerText = `Edycja ćw. #${idx + 1}`;
+            document.getElementById('editName').value = ex.name;
+            document.getElementById('editSection').value = ex.section;
+            document.getElementById('editLoad').value = ex.load;
+            document.getElementById('editNotes').value = ex.notes;
+            document.getElementById('editReps').value = ex.reps;
+            document.getElementById('editTime').value = ex.time;
+            document.getElementById('editPause').value = ex.pause;
+
+            syncEditSliders();
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function syncEditSliders() {
+            document.getElementById('editRepsVal').innerText = document.getElementById('editReps').value;
+            document.getElementById('editTimeVal').innerText = document.getElementById('editTime').value + 's';
+            document.getElementById('editPauseVal').innerText = document.getElementById('editPause').value + 's';
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.remove('active');
+            editingIndex = null;
+        }
+
+        function saveExerciseEdit() {
+            if (editingIndex === null) return;
+            exercises[editingIndex] = {
+                ...exercises[editingIndex],
+                name: document.getElementById('editName').value.trim() || "Ćwiczenie",
+                section: document.getElementById('editSection').value.trim() || "Ogólna",
+                load: document.getElementById('editLoad').value.trim() || "Ciężar ciała",
+                notes: document.getElementById('editNotes').value.trim(),
+                reps: parseInt(document.getElementById('editReps').value, 10),
+                time: parseInt(document.getElementById('editTime').value, 10),
+                pause: parseInt(document.getElementById('editPause').value, 10)
+            };
+            saveState();
+            renderExerciseList(false);
+            closeEditModal();
+            showToast("Zapisano zmiany w ćwiczeniu");
+        }
+
+        // Dodawanie nowego ćwiczenia na końcu listy
+        function openAddModal() {
+            document.getElementById('addName').value = "";
+            document.getElementById('addSection').value = exercises.length > 0 ? exercises[exercises.length - 1].section : "Dodatkowe";
+            document.getElementById('addLoad').value = "Ciężar ciała";
+            document.getElementById('addNotes').value = "";
+            document.getElementById('addReps').value = 15;
+            document.getElementById('addTime').value = 5;
+            document.getElementById('addPause').value = 3;
+
+            syncAddSliders();
+            document.getElementById('addModal').classList.add('active');
+        }
+
+        function syncAddSliders() {
+            document.getElementById('addRepsVal').innerText = document.getElementById('addReps').value;
+            document.getElementById('addTimeVal').innerText = document.getElementById('addTime').value + 's';
+            document.getElementById('addPauseVal').innerText = document.getElementById('addPause').value + 's';
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').classList.remove('active');
+        }
+
+        function saveNewExercise() {
+            const maxId = exercises.reduce((max, item) => Math.max(max, item.id || 0), 0);
+            const newEx = {
+                id: maxId + 1,
+                name: document.getElementById('addName').value.trim() || `Nowe ćwiczenie #${exercises.length + 1}`,
+                section: document.getElementById('addSection').value.trim() || "Dodatkowe",
+                load: document.getElementById('addLoad').value.trim() || "Ciężar ciała",
+                notes: document.getElementById('addNotes').value.trim(),
+                reps: parseInt(document.getElementById('addReps').value, 10),
+                time: parseInt(document.getElementById('addTime').value, 10),
+                pause: parseInt(document.getElementById('addPause').value, 10)
+            };
+
+            exercises.push(newEx);
+            saveState();
+            renderExerciseList(false);
+            closeAddModal();
+            showToast("Dodano nowe ćwiczenie do planu!");
+        }
+
+        // Ustawienia ogólne (Dźwięk, Zapis/Odczyt z pliku, Drukowanie)
+        function openGlobalSettings() {
+            document.getElementById('soundVolume').value = appSettings.volume;
+            document.getElementById('volVal').innerText = appSettings.volume + '%';
+            document.getElementById('soundType').value = appSettings.soundType;
+            document.getElementById('globalModal').classList.add('active');
+        }
+
+        function closeGlobalSettings() {
+            document.getElementById('globalModal').classList.remove('active');
+        }
+
+        function updateSoundSettings() {
+            appSettings.volume = parseInt(document.getElementById('soundVolume').value, 10);
+            appSettings.soundType = document.getElementById('soundType').value;
+            document.getElementById('volVal').innerText = appSettings.volume + '%';
+            saveState();
+        }
+
+        // Zapis planu treningowego do pliku na telefonie
+        function exportPlanToFile() {
+            const dataStr = JSON.stringify(exercises, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `plan_treningowy_${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("Pobrano plik z planem na telefon");
+        }
+
+        // Odczyt planu treningowego z pliku z telefonu
+        function importPlanFromFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].name) {
+                        exercises = parsed;
+                        activeIndex = 0;
+                        completedIds = [];
+                        saveState();
+                        renderExerciseList(true);
+                        closeGlobalSettings();
+                        showToast("Wczytano plan treningowy z pliku!");
+                    } else {
+                        showToast("Nieprawidłowy format pliku!");
+                    }
+                } catch (err) {
+                    showToast("Błąd odczytu pliku!");
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // Reset postępu (powrót do 1. ćwiczenia jako podwójnego)
+        function resetWorkoutProgress() {
+            activeIndex = 0;
+            completedIds = [];
+            saveState();
+            renderExerciseList(true);
+            closeGlobalSettings();
+            showToast("Zresetowano postęp treningu");
+        }
+
+        // Przywrócenie oryginalnej tabeli z arkusza
+        function restoreDefaultPlan() {
+            exercises = JSON.parse(JSON.stringify(DEFAULT_EXERCISES));
+            activeIndex = 0;
+            completedIds = [];
+            saveState();
+            renderExerciseList(true);
+            closeGlobalSettings();
+            showToast("Przywrócono domyślny plan z tabeli");
+        }
+
+        // Generowanie i drukowanie tabeli treningowej
+        function printWorkoutPlan() {
+            const printArea = document.getElementById('printArea');
+            let rowsHtml = exercises.map((ex, i) => `
+                <tr>
+                    <td class="center">${i + 1}</td>
+                    <td><strong>${ex.name}</strong></td>
+                    <td class="center">${ex.section}</td>
+                    <td class="center">${ex.load}</td>
+                    <td>${ex.notes || ''}</td>
+                    <td class="center">${ex.reps}</td>
+                    <td class="center">${ex.time}</td>
+                    <td class="center">${ex.pause}</td>
+                </tr>
+            `).join('');
+
+            printArea.innerHTML = `
+                <h2>Plan Treningowy</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Lp.</th>
+                            <th>Nazwa ćwiczenia</th>
+                            <th>Sekcja</th>
+                            <th>Obciążenie</th>
+                            <th>Uwagi</th>
+                            <th>Powtórzenia</th>
+                            <th>Czas [s]</th>
+                            <th>Pauza [s]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                </table>
+            `;
+
+            closeGlobalSettings();
+            setTimeout(() => {
+                window.print();
+            }, 250);
+        }
+
+        // Start aplikacji
+        renderExerciseList(true);
+    </script>
+</body>
+</html>
