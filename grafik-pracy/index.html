@@ -1,1 +1,820 @@
-b
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f5d50">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Grafik">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Grafik pracy</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#22201c;--muted:#6f6a5e;--accent:#8a5a2b;--accent2:#2f5d50;--line:#ddd5c7;--red:#c0392b;--yellow:#f7d154}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--accent2);color:#fff;padding:8px 12px;position:sticky;top:0;z-index:40;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:19px}
+header .who{font-size:14px;opacity:.95}
+main{max-width:none;margin:0 auto;padding:8px 8px 84px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+h2{margin:0 0 12px;font-size:18px}
+h3{margin:16px 0 8px;font-size:16px}
+button{background:var(--accent2);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:16px;cursor:pointer;min-height:48px}
+button.secondary{background:#e9e2d4;color:var(--ink)}
+button.warn{background:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row>*{flex:1 1 160px}
+.row .narrow{flex:0 1 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.small{font-size:13px;color:var(--muted)}
+.hidden{display:none!important}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.toolbar .spacer{flex:1}
+.yearwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.year{border-collapse:collapse;min-width:1080px;width:100%;font-size:13px}
+table.year th,table.year td{border:1px solid var(--line);padding:3px 1px;text-align:center;min-width:28px}
+table.year th.month,table.year td.month{position:sticky;left:0;background:#efe7d8;text-align:left;padding:6px 8px;min-width:110px;font-weight:600;font-size:13px;z-index:1}
+td.day{cursor:pointer;height:42px;vertical-align:top}
+td.day .dnum{display:block;color:var(--muted);font-size:10px}
+td.day .code{font-weight:700;font-size:12px}
+td.weekend{background:#fdf3c4}
+td.holiday{background:#f6c9c4}
+td.today{outline:3px solid var(--accent2);outline-offset:-3px}
+td .dot{color:var(--accent);font-size:14px;line-height:0}
+.code-A{color:#1d5c99}.code-B{color:#5b2d8e}.code-W{color:#888}.code-U{color:#1e7d32}.code-UP{color:#66bb6a}
+.code-S{color:var(--red)}.code-CH{color:#b26a00}.code-extra{color:#c2185b}
+.monthgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.monthgrid .dow{text-align:center;font-weight:700;color:var(--muted);padding:6px 0;font-size:13px}
+.mday{border:1px solid var(--line);border-radius:10px;min-height:92px;padding:8px;cursor:pointer;background:#fff}
+.mday.empty{border:0;background:transparent;cursor:default}
+.mday.weekend{background:#fdf3c4}.mday.holiday{background:#f6c9c4}
+.mday.today{outline:3px solid var(--accent2)}
+.mday .num{font-weight:700}
+.mday .mcode{font-size:20px;font-weight:800;margin:4px 0}
+.mday .comment{font-size:12px;color:var(--accent);word-break:break-word}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}
+.legend b{min-width:34px;display:inline-block}
+table.pay{width:100%;border-collapse:collapse;font-size:15px}
+table.pay td{padding:7px 4px;border-bottom:1px solid var(--line)}
+table.pay td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.pay tr.total td{font-weight:800;border-top:2px solid var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpi{background:#f7f3ea;border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi .v{font-size:22px;font-weight:800}
+.kpi .l{font-size:12px;color:var(--muted)}
+#dayPanel{border:2px solid var(--accent2)}
+.status{padding:10px 12px;border-radius:10px;background:#eef5f1;font-size:14px;margin-top:10px}
+@media(max-width:640px){
+ main{padding:8px}.card{padding:12px;border-radius:10px}
+ .mday{min-height:76px;padding:5px}.mday .mcode{font-size:16px}.mday .comment{font-size:11px}
+ button{width:100%}.toolbar button{width:auto;flex:1}
+ .topbar button{padding:7px 7px;font-size:13px}.topbar input[type=month]{padding:7px 4px;font-size:13px}.topbar .yearnum{font-size:16px;min-width:44px}
+}
+.topbar{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;width:100%;overflow-x:auto}
+.topbar button{width:auto;flex:0 0 auto;padding:8px 10px;min-height:40px;font-size:14px}
+.topbar input[type=month]{width:auto;flex:0 0 auto;padding:8px;font-size:14px;min-height:40px}
+.topbar .yearnum{font-size:18px;font-weight:800;min-width:52px;text-align:center}
+.topbar .spacer{flex:1 1 8px}
+#settingsModal .modal{background:#fdf6e9;border:2px solid var(--accent);color:var(--ink)}
+#settingsModal label{color:#4a4234;font-weight:600}
+#settingsModal .small{color:#5a5142}
+#settingsModal input,#settingsModal select,#settingsModal textarea{background:#fff}
+.hbtn{background:rgba(255,255,255,.16);color:#fff;padding:8px 12px;min-height:40px;font-size:15px;width:auto}
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--accent2);display:flex;gap:10px;justify-content:center;padding:10px}
+.bottombar button{background:#fff;color:var(--accent2);font-weight:700;min-width:140px}
+.calcard{padding:10px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(20,18,14,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto}
+.modal{background:var(--card);border-radius:14px;max-width:900px;width:100%;padding:16px;margin:auto}
+@media print{
+ body{background:#fff}header,.no-print{display:none!important}
+ main{max-width:none;padding:0}.card{box-shadow:none;border:0}
+ #payslipModal{display:block!important;position:static;background:none;padding:0} .modal{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<header class="no-print">
+ <div class="topbar">
+  <button class="hbtn" id="prevYear" aria-label="Poprzedni rok">◀</button>
+  <span class="yearnum" id="yearLabel">2026</span>
+  <button class="hbtn" id="nextYear" aria-label="Następny rok">▶</button>
+  <input type="month" id="monthSelect" value="2026-12" aria-label="Wybór miesiąca">
+  <button class="hbtn" id="viewYearBtn">Rok</button>
+  <button class="hbtn" id="viewMonthBtn">Miesiąc</button>
+  <div class="spacer"></div>
+  <span class="who" id="whoami"></span>
+  <button class="hbtn" id="openLoginBtn">🔑 Zaloguj</button>
+  <button class="hbtn hidden" id="logoutBtn">Wyloguj</button>
+ </div>
+</header>
+<main>
+
+<div class="modal-backdrop hidden" id="loginModal" role="dialog" aria-modal="true" aria-label="Logowanie">
+<section class="modal no-print" id="loginCard">
+ <div class="toolbar"><h2 style="margin:0">Logowanie</h2><div class="spacer"></div><button class="secondary" id="closeLoginBtn">Zamknij ✕</button></div>
+ <div id="localLogin">
+  <p class="small">Tryb lokalny (demo): wpisz PIN właściciela albo żony. Domyślnie właściciel <b>1234</b>, żona <b>5678</b> — zmień je w ustawieniach.</p>
+  <div class="row">
+   <div><label for="pinInput">PIN</label><input id="pinInput" type="password" inputmode="numeric" autocomplete="off"></div>
+   <div class="narrow"><button id="pinBtn">Zaloguj PIN-em</button></div>
+  </div>
+ </div>
+ <div id="firebaseLogin" class="hidden">
+  <p class="small">Tryb Firebase: zaloguj się e-mailem i hasłem utworzonym w Firebase Authentication.</p>
+  <div class="row">
+   <div><label for="emailInput">E-mail</label><input id="emailInput" type="email" autocomplete="username"></div>
+   <div><label for="passInput">Hasło</label><input id="passInput" type="password" autocomplete="current-password"></div>
+   <div class="narrow"><button id="fbLoginBtn">Zaloguj</button></div>
+  </div>
+ </div>
+ <div class="small" id="syncStatus" style="margin-top:10px">Dane lokalne w tej przeglądarce.</div>
+</section>
+</div>
+
+<section class="card no-print calcard">
+ <div id="yearView" class="yearwrap"></div>
+ <div id="monthView" class="hidden"></div>
+ <details><summary style="cursor:pointer;font-weight:600;margin-top:10px">Legenda kodów</summary>
+ <div class="legend" id="legend"></div>
+ <p class="small">Cykl 8-dniowy: A A W B B W W W, kotwica 14.12.2026 = A. W święto domyślnie S i cykl się nie posuwa. Listopad 2026 domyślnie CH. Kliknij dzień, aby edytować kod (właściciel) lub komentarz (właściciel i żona). 💬 oznacza komentarz (treść widoczna po zalogowaniu).</p></details>
+</section>
+
+<section class="card no-print hidden" id="dayPanel">
+ <h2 id="dayTitle">Dzień</h2>
+ <div class="grid">
+  <div><label for="dayCode">Kod zmiany (tylko właściciel)</label>
+   <select id="dayCode"></select>
+   <p class="small" id="dayBaseInfo"></p></div>
+  <div><label for="dayComment">Komentarz</label>
+   <textarea id="dayComment" rows="3" placeholder="np. weź urlop"></textarea></div>
+ </div>
+ <div class="row" style="margin-top:12px">
+  <div class="narrow"><button id="saveDayBtn">Zapisz dzień</button></div>
+  <div class="narrow"><button class="secondary" id="closeDayBtn">Zamknij</button></div>
+ </div>
+</section>
+
+<div class="modal-backdrop hidden" id="payslipModal" role="dialog" aria-modal="true" aria-label="Podsumowanie i pasek płacowy">
+<section class="modal" id="payslipCard">
+ <div class="toolbar"><h2 style="margin:0">Podsumowanie miesiąca i pasek płacowy</h2><div class="spacer"></div><button class="secondary no-print" id="closePayslipBtn">Zamknij ✕</button></div>
+ <div class="kpis" id="monthKpis"></div>
+ <div class="grid no-print owner-only">
+  <div><label for="msBonus">Premia w tym miesiącu (zł)</label><input type="number" step="0.01" id="msBonus"></div>
+  <div><label for="msOvertimeExtra">Dodatkowe nadgodziny ręczne (h, rozliczane w tym miesiącu)</label><input type="number" step="0.5" id="msOvertimeExtra"></div>
+  <div><label for="msSick">Zasiłek chorobowy (zł)</label><input type="number" step="0.01" id="msSick"></div>
+  <div><label for="msBaseCorrection">Korekta płacy zasadniczej (zł, np. −2000 za L4)</label><input type="number" step="0.01" id="msBaseCorrection"></div>
+ </div>
+ <div class="row no-print owner-only" style="margin:12px 0">
+  <div class="narrow"><button id="saveMonthBtn">Zapisz dane miesiąca</button></div>
+  <div class="narrow"><button class="secondary" onclick="window.print()">🖨 Drukuj pasek</button></div>
+ </div>
+ <div id="payslip"></div>
+ <h3>Urlop wypoczynkowy</h3>
+ <div id="vacationInfo"></div>
+</section>
+</div>
+
+<div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-label="Ustawienia">
+<section class="modal no-print" id="toolsCard">
+ <div class="toolbar"><h2 style="margin:0">Ustawienia i narzędzia</h2><div class="spacer"></div><button class="secondary" id="closeSettingsBtn">Zamknij ✕</button></div>
+ <h3>Narzędzia właściciela</h3>
+ <h3>Szybka edycja zakresu dat</h3>
+ <div class="row">
+  <div><label for="rangeFrom">Od</label><input type="date" id="rangeFrom"></div>
+  <div><label for="rangeTo">Do</label><input type="date" id="rangeTo"></div>
+  <div><label for="rangeCode">Kod</label><select id="rangeCode"></select></div>
+  <div class="narrow"><button id="rangeBtn">Ustaw dla zakresu</button></div>
+ </div>
+ <h3>Regeneracja grafiku</h3>
+ <p class="small">Czyści ręczne nadpisania od wybranej daty wzwyż — grafik wraca do cyklu z uwzględnieniem świąt. Komentarze zostają.</p>
+ <div class="row">
+  <div><label for="regenFrom">Regeneruj od daty</label><input type="date" id="regenFrom"></div>
+  <div class="narrow"><button class="warn" id="regenBtn">Regeneruj grafik</button></div>
+ </div>
+ <h3>Eksport / import danych (JSON)</h3>
+ <div class="row">
+  <div class="narrow"><button class="secondary" id="exportBtn">⬇ Eksport JSON</button></div>
+  <div><label for="importFile">Import JSON</label><input type="file" id="importFile" accept="application/json"></div>
+ </div>
+</section>
+
+<section id="settingsCard">
+ <h3>Ustawienia płacy i urlopu</h3>
+ <div class="grid" id="settingsGrid"></div>
+ <h3>Firebase (synchronizacja z żoną)</h3>
+ <p class="small">Wklej firebaseConfig z konsoli Firebase (JSON albo obiekt JS). Config zapisuje się tylko w tej przeglądarce (localStorage) — na telefonie żony wklej go też. Instrukcja w README.md.</p>
+ <label for="fbConfig">firebaseConfig</label>
+ <textarea id="fbConfig" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+ <div class="row" style="margin-top:10px">
+  <div class="narrow"><button id="fbSaveBtn">Zapisz config i połącz</button></div>
+  <div class="narrow"><button class="secondary" id="fbClearBtn">Usuń config (tryb lokalny)</button></div>
+ </div>
+ <div class="status" id="settingsStatus">Zmiany ustawień zapisują się przyciskiem poniżej.</div>
+ <div class="row" style="margin-top:12px">
+  <div class="narrow"><button id="saveSettingsBtn">Zapisz ustawienia</button></div>
+ </div>
+</section>
+</section>
+</div>
+
+</main>
+<nav class="bottombar no-print hidden" id="bottomBar">
+ <button id="openPayslipBtn">🔒 Pasek</button>
+ <button id="openSettingsBtn">⚙ Ustawienia</button>
+</nav>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+"use strict";
+/* ===== Stałe i domyślne ustawienia ===== */
+var CODES = ["A","B","W","U","UP","S","CH","188","A+","B+","A10","B10","A8","B8"];
+var CODE_LABELS = {A:"A – zmiana poranna 6–18",B:"B – zmiana nocna 18–6",W:"W – dzień wolny",
+ U:"U – urlop wypoczynkowy",UP:"UP – urlop planowany",S:"S – święto",CH:"CH – choroba (L4)",
+ "188":"188 – opieka nad dzieckiem","A+":"A+ – dodatkowa zmiana dzienna (nadgodziny)",
+ "B+":"B+ – dodatkowa zmiana nocna (nadgodziny)",A10:"A10 – zmiana dzienna 10 h",
+ B10:"B10 – zmiana nocna 10 h",A8:"A8 – zmiana dzienna 8 h",B8:"B8 – zmiana nocna 8 h"};
+var CYCLE = ["A","A","W","B","B","W","W","W"];
+var ANCHOR = "2026-12-14"; // = A
+var DEFAULT_SETTINGS = {
+ baseSalary:8600, bonusDefault:500, overtimeRate:50, minWage:4806,
+ medical:48.50, medicalFamily:155, ppkEmployee:2, ppkEmployer:1.5,
+ costs:250, taxRelief:300, taxRate:12, periodStartMonth:11,
+ vacationStartHours:196, vacationStartDate:"2026-12-17",
+ annualVacationDays:26, vacationHoursPerDay:12,
+ ownerPin:"1234", wifePin:"5678", ownerEmail:"", wifeEmail:""
+};
+var SETTING_FIELDS = [
+ ["baseSalary","Płaca zasadnicza (zł)","number"],["bonusDefault","Premia domyślna (zł)","number"],
+ ["overtimeRate","Stawka nadgodzin za 1 h (zł)","number"],["minWage","Płaca minimalna (zł)","number"],
+ ["medical","Opieka medyczna (zł)","number"],["medicalFamily","Opieka medyczna rodzinna (zł)","number"],
+ ["ppkEmployee","PPK pracownik (%)","number"],["ppkEmployer","PPK pracodawca (%)","number"],
+ ["costs","Koszty uzyskania (zł)","number"],["taxRelief","Ulga podatkowa (zł)","number"],
+ ["taxRate","Podatek (%)","number"],["periodStartMonth","Miesiąc startowy okresu rozliczeniowego (1-12)","number"],
+ ["vacationStartHours","Saldo urlopu startowe (h)","number"],["vacationStartDate","Data salda startowego","date"],
+ ["annualVacationDays","Urlop roczny od 1 stycznia (dni po 8 h)","number"],
+ ["vacationHoursPerDay","Godziny odejmowane za dzień U","number"],
+ ["ownerPin","PIN właściciela (tryb lokalny)","text"],["wifePin","PIN żony (tryb lokalny)","text"],
+ ["ownerEmail","E-mail właściciela (Firebase)","email"],["wifeEmail","E-mail żony (Firebase)","email"]
+];
+var LS_DATA="grafikPracyData", LS_CONFIG="grafikFirebaseConfig", LS_ROLE="grafikRole";
+var state = loadLocal();
+var currentRole = sessionStorage.getItem(LS_ROLE) || null; localStorage.removeItem(LS_ROLE); // "owner" | "wife"
+var viewYear = Math.max(2026, new Date().getFullYear());
+var viewMode = "year";
+var selectedDate = null;
+var fbApp=null, fbUser=null, fbUnsub=null, applyingRemote=false;
+
+function defaultState(){return {overrides:{},comments:{},settings:Object.assign({},DEFAULT_SETTINGS),monthSettings:{}};}
+function loadLocal(){
+ try{var raw=localStorage.getItem(LS_DATA); if(!raw) return defaultState();
+  var s=JSON.parse(raw); var d=defaultState();
+  d.overrides=s.overrides||{}; d.comments=s.comments||{}; d.monthSettings=s.monthSettings||{};
+  d.settings=Object.assign({},DEFAULT_SETTINGS,s.settings||{}); return d;
+ }catch(e){return defaultState();}
+}
+function saveLocal(){localStorage.setItem(LS_DATA,JSON.stringify(state));}
+function save(){
+ saveLocal();
+ if(fbApp && fbUser && window.firebase){
+  var ref=firebase.firestore().collection("schedule").doc("main");
+  if(currentRole==="wife"){ ref.update({comments:state.comments}).catch(function(e){setSync("Błąd zapisu komentarza: "+e.message);}); }
+  else { ref.set({overrides:state.overrides,comments:state.comments,settings:state.settings,monthSettings:state.monthSettings},{merge:true})
+    .catch(function(e){setSync("Błąd zapisu Firebase: "+e.message);}); }
+ }
+}
+function setSync(t){document.getElementById("syncStatus").textContent=t;}
+
+/* ===== Daty i święta PL ===== */
+function pad(n){return (n<10?"0":"")+n;}
+function iso(y,m,d){return y+"-"+pad(m)+"-"+pad(d);}
+function parseISO(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function toISO(dt){return iso(dt.getFullYear(),dt.getMonth()+1,dt.getDate());}
+function addDays(dt,n){var d=new Date(dt);d.setDate(d.getDate()+n);return d;}
+function daysInMonth(y,m){return new Date(y,m,0).getDate();}
+var MONTH_NAMES=["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
+function easterSunday(y){ // algorytm Meeusa/Jonesa/Butchera
+ var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,
+ f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,
+ i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+ month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;
+ return new Date(y,month-1,day);
+}
+var holidayCache={};
+function holidaysOfYear(y){
+ if(holidayCache[y]) return holidayCache[y];
+ var set={};
+ [[1,1],[1,6],[5,1],[5,3],[8,15],[11,1],[11,11],[12,24],[12,25],[12,26]]
+  .forEach(function(md){set[iso(y,md[0],md[1])]=true;});
+ var e=easterSunday(y);
+ set[toISO(e)]=true;                    // Wielkanoc (niedziela)
+ set[toISO(addDays(e,1))]=true;         // Poniedziałek Wielkanocny
+ set[toISO(addDays(e,49))]=true;        // Zielone Świątki
+ set[toISO(addDays(e,60))]=true;        // Boże Ciało
+ holidayCache[y]=set; return set;
+}
+function isHoliday(dateStr){return !!holidaysOfYear(+dateStr.slice(0,4))[dateStr];}
+
+/* ===== Grafik: cykl + święta + nadpisania ===== */
+function baseCode(dateStr){
+ if(dateStr.slice(0,7)==="2026-11") return "CH"; // cały listopad 2026 na L4
+ if(isHoliday(dateStr)) return "S";
+ var anchor=parseISO(ANCHOR), dt=parseISO(dateStr);
+ var diff=Math.round((dt-anchor)/86400000), pos;
+ if(diff>=0){
+  var hol=0; for(var i=0;i<diff;i++){ if(isHoliday(toISO(addDays(anchor,i)))) hol++; }
+  pos=diff-hol;
+ }else{
+  var cnt=0; for(var j=1;j<=-diff;j++){ if(!isHoliday(toISO(addDays(dt,j)))) cnt++; }
+  pos=-cnt;
+ }
+ return CYCLE[((pos%8)+8)%8];
+}
+function codeOf(dateStr){
+ return Object.prototype.hasOwnProperty.call(state.overrides,dateStr)
+  ? state.overrides[dateStr] : baseCode(dateStr);
+}
+function codeClass(code){
+ if(code==="A+"||code==="B+") return "code-extra";
+ return "code-"+code.replace(/[0-9]/g,"");
+}
+function workedHours(code){
+ if(code==="A"||code==="B"||code==="A+"||code==="B+") return 12;
+ if(code==="A10"||code==="B10") return 10;
+ if(code==="A8"||code==="B8") return 8;
+ return 0;
+}
+function nightHours(code){ // godziny nocne 22:00-6:00 w ramach zmiany
+ if(code==="B"||code==="B+") return 8;
+ if(code==="B10") return 8;  // min(10,8)
+ if(code==="B8") return 6;   // zmiana 8 h obejmuje 6 h nocy
+ return 0;
+}
+function isExtraShift(code){return code==="A+"||code==="B+";}
+
+/* ===== Renderowanie ===== */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function todayISO(){return toISO(new Date());}
+function renderLegend(){
+ document.getElementById("legend").innerHTML=CODES.map(function(c){
+  return "<span><b class='"+codeClass(c)+"'>"+c+"</b> "+esc(CODE_LABELS[c].split(" – ")[1]||"")+"</span>";
+ }).join("");
+}
+function renderYear(){
+ document.getElementById("yearLabel").textContent=viewYear;
+ var today=todayISO(), html="<table class='year'><tr><th class='month'>"+viewYear+"</th>";
+ for(var d=1;d<=31;d++) html+="<th>"+pad(d)+"</th>";
+ html+="</tr>";
+ for(var m=1;m<=12;m++){
+  html+="<tr><td class='month'>"+MONTH_NAMES[m-1]+"</td>";
+  var dim=daysInMonth(viewYear,m);
+  for(var day=1;day<=31;day++){
+   if(day>dim){html+="<td></td>";continue;}
+   var ds=iso(viewYear,m,day), dt=parseISO(ds), dow=dt.getDay(), code=codeOf(ds);
+   var cls="day"+(dow===0||dow===6?" weekend":"")+(isHoliday(ds)?" holiday":"")+(ds===today?" today":"");
+   html+="<td class='"+cls+"' data-date='"+ds+"'><span class='dnum'>"+day+"</span>"+
+    "<span class='code "+codeClass(code)+"'>"+code+"</span>"+
+    (state.comments[ds]?"<span class='dot' title='"+(currentRole?esc(state.comments[ds]):"Komentarz")+"'>💬</span>":"")+"</td>";
+  }
+  html+="</tr>";
+ }
+ html+="</table>";
+ document.getElementById("yearView").innerHTML=html;
+}
+function renderMonth(){
+ var ym=document.getElementById("monthSelect").value; if(!ym) return;
+ var y=+ym.slice(0,4), m=+ym.slice(5,7), dim=daysInMonth(y,m), today=todayISO();
+ var firstDow=(parseISO(iso(y,m,1)).getDay()+6)%7; // poniedziałek=0
+ var html="<div class='monthgrid'>";
+ ["pon","wt","śr","czw","pt","sob","niedz"].forEach(function(d){html+="<div class='dow'>"+d+"</div>";});
+ for(var i=0;i<firstDow;i++) html+="<div class='mday empty'></div>";
+ for(var day=1;day<=dim;day++){
+  var ds=iso(y,m,day), dt=parseISO(ds), dow=dt.getDay(), code=codeOf(ds);
+  var cls="mday"+(dow===0||dow===6?" weekend":"")+(isHoliday(ds)?" holiday":"")+(ds===today?" today":"");
+  html+="<div class='"+cls+"' data-date='"+ds+"'><div class='num'>"+day+"</div>"+
+   "<div class='mcode "+codeClass(code)+"'>"+code+"</div>"+
+   (state.comments[ds]?(currentRole?"<div class='comment'>💬 "+esc(state.comments[ds])+"</div>":"<div class='comment'>💬</div>"):"")+"</div>";
+ }
+ html+="</div>";
+ document.getElementById("monthView").innerHTML=html;
+}
+function renderAll(){
+ document.getElementById("yearView").classList.toggle("hidden",viewMode!=="year");
+ document.getElementById("monthView").classList.toggle("hidden",viewMode!=="month");
+ document.getElementById("viewYearBtn").style.opacity=viewMode==="year"?"1":".55";
+ document.getElementById("viewMonthBtn").style.opacity=viewMode==="month"?"1":".55";
+ renderYear(); renderMonth(); renderSummary(); renderRole();
+}
+function renderRole(){
+ var who=document.getElementById("whoami");
+ who.textContent = currentRole==="owner" ? "Właściciel" : currentRole==="wife" ? "Żona" : "";
+ document.querySelectorAll(".owner-only").forEach(function(el){
+  el.classList.toggle("hidden",currentRole!=="owner");
+ });
+ document.getElementById("bottomBar").classList.toggle("hidden",currentRole!=="owner");
+ document.getElementById("openLoginBtn").classList.toggle("hidden",!!currentRole);
+ document.getElementById("logoutBtn").classList.toggle("hidden",!currentRole);
+}
+
+/* ===== Podsumowanie miesiąca i pasek płacowy ===== */
+function monthCodes(y,m){
+ var out=[], dim=daysInMonth(y,m);
+ for(var d=1;d<=dim;d++){var ds=iso(y,m,d);out.push({date:ds,code:codeOf(ds)});}
+ return out;
+}
+function nominalHours(y,m){ // dni robocze pon-pt minus święta w tygodniu, *8
+ var dim=daysInMonth(y,m), days=0;
+ for(var d=1;d<=dim;d++){
+  var ds=iso(y,m,d), dow=parseISO(ds).getDay();
+  if(dow>=1&&dow<=5&&!isHoliday(ds)) days++;
+ }
+ return days*8;
+}
+function extraShiftsInMonth(y,m){
+ return monthCodes(y,m).filter(function(x){return isExtraShift(x.code);}).length;
+}
+function addMonths(y,m,delta){
+ var total=(y*12+(m-1))+delta;
+ return {y:Math.floor(total/12), m:(total%12)+1};
+}
+/* Nadgodziny rozliczane w danym miesiącu:
+   okres 3-miesięczny od miesiąca startowego (domyślnie listopad).
+   W 1. i 2. miesiącu: 4 h z każdej dodatkowej zmiany; reszta 8 h w ostatnim miesiącu. */
+function overtimeSettledHours(y,m){
+ var start=+state.settings.periodStartMonth||11;
+ var offset=((m-start)%12+12)%12; // 0,1,2 w obrębie okresu
+ var periodStart=addMonths(y,m,-offset);
+ var manual=+(monthSettingsOf(y,m).overtimeExtraHours||0);
+ if(offset<2) return extraShiftsInMonth(y,m)*4 + manual;
+ var first=addMonths(periodStart.y,periodStart.m,0),
+     second=addMonths(periodStart.y,periodStart.m,1);
+ var prevShifts=extraShiftsInMonth(first.y,first.m)+extraShiftsInMonth(second.y,second.m);
+ return prevShifts*8 + extraShiftsInMonth(y,m)*12 + manual;
+}
+function monthSettingsOf(y,m){
+ return state.monthSettings[y+"-"+pad(m)]||{};
+}
+function money(v){return v.toFixed(2).replace(".",",")+" zł";}
+function renderSummary(){
+ if(!payslipUnlocked){document.getElementById("payslip").innerHTML="";document.getElementById("monthKpis").innerHTML="";document.getElementById("vacationInfo").innerHTML="";return;}
+ var ym=document.getElementById("monthSelect").value; if(!ym) return;
+ var y=+ym.slice(0,4), m=+ym.slice(5,7), s=state.settings, ms=monthSettingsOf(y,m);
+ var codes=monthCodes(y,m);
+ var counts={}; codes.forEach(function(x){counts[x.code]=(counts[x.code]||0)+1;});
+ var workH=codes.reduce(function(a,x){return a+workedHours(x.code);},0);
+ var nightH=codes.reduce(function(a,x){return a+nightHours(x.code);},0);
+ var nomH=nominalHours(y,m);
+ // Dodatek nocny wg Kodeksu pracy: 20% stawki godzinowej z płacy minimalnej
+ var nightRate=nomH>0 ? Math.round((s.minWage/nomH)*0.20*100)/100 : 0; // stawka zaokrąglona do grosza
+ var nightPay=nightH*nightRate;
+ var otH=overtimeSettledHours(y,m);
+ var otBase=otH*s.overtimeRate, otBonus=otH*s.overtimeRate; // 100%: wynagrodzenie + dodatek
+ var bonus=(ms.bonus!=null?+ms.bonus:+s.bonusDefault);
+ var sick=+(ms.sickBenefit||0), baseCorr=+(ms.baseCorrection||0);
+ var base=+s.baseSalary+baseCorr;
+ var gross=base+bonus+nightPay+otBase+otBonus+sick;
+ var contribBase=Math.max(0,gross-sick); // zasiłek chorobowy bez składek
+ var emeryt=contribBase*0.0976, rent=contribBase*0.015, chorob=contribBase*0.0245;
+ var social=emeryt+rent+chorob;
+ var health=Math.max(0,contribBase-social)*0.09;
+ var taxBase=Math.max(0,Math.round(gross-social-+s.costs));
+ var tax=Math.max(0,Math.round(taxBase*(+s.taxRate)/100 - +s.taxRelief));
+ var ppk=contribBase*(+s.ppkEmployee)/100;
+ var ppkEmployer=contribBase*(+s.ppkEmployer)/100;
+ var medical=+s.medical + +s.medicalFamily;
+ var netto=gross-social-health-tax;
+ var przelew=netto-ppk-medical;
+
+ document.getElementById("monthKpis").innerHTML=
+  kpi(workH+" h","godziny pracy w miesiącu")+
+  kpi(nightH+" h","godziny nocne")+
+  kpi(otH+" h","nadgodziny rozliczane")+
+  kpi((counts["U"]||0)+" / "+(counts["UP"]||0),"dni U / UP")+
+  kpi((counts["CH"]||0),"dni CH")+
+  kpi(nomH+" h","nominał miesiąca");
+ function kpi(v,l){return "<div class='kpi'><div class='v'>"+v+"</div><div class='l'>"+l+"</div></div>";}
+
+ var rows=[
+  ["Wynagrodzenie zasadnicze",base],
+  ["Premia produkcyjna",bonus],
+  ["Dodatek nocny ("+nightH+" h × "+money(nightRate)+")",nightPay],
+  ["Wynagrodzenie nadliczbowe ("+otH+" h × "+money(+s.overtimeRate)+")",otBase],
+  ["Dodatek za nadgodziny 100% ("+otH+" h)",otBonus]
+ ];
+ if(sick) rows.push(["Zasiłek chorobowy",sick]);
+ rows.push(["Płaca brutto",gross,"total"]);
+ rows.push(["Składka emerytalna 9,76%",-emeryt]);
+ rows.push(["Składka rentowa 1,5%",-rent]);
+ rows.push(["Składka chorobowa 2,45%",-chorob]);
+ rows.push(["Składka zdrowotna 9%",-health]);
+ rows.push(["Zaliczka podatku "+s.taxRate+"% (koszty "+money(+s.costs)+", ulga "+money(+s.taxRelief)+")",-tax]);
+ rows.push(["Netto",netto,"total"]);
+ rows.push(["PPK pracownik "+s.ppkEmployee+"%",-ppk]);
+ rows.push(["Opieka medyczna + rodzinna",-medical]);
+ rows.push(["Przelew",przelew,"total"]);
+ document.getElementById("payslip").innerHTML=
+  "<p class='small'>Pasek za "+MONTH_NAMES[m-1]+" "+y+" (wyliczenie orientacyjne do porównania z paskiem firmowym). "+
+  "PPK pracodawcy "+s.ppkEmployer+"%: "+money(ppkEmployer)+" (informacyjnie, nie pomniejsza przelewu).</p>"+
+  "<table class='pay'>"+rows.map(function(r){
+   return "<tr"+(r[2]?" class='total'":"")+"><td>"+r[0]+"</td><td>"+money(r[1])+"</td></tr>";
+  }).join("")+"</table>";
+
+ // pola miesiąca
+ setVal("msBonus",bonus); setVal("msOvertimeExtra",ms.overtimeExtraHours||0);
+ setVal("msSick",sick); setVal("msBaseCorrection",baseCorr);
+ renderVacation(y,m);
+}
+function setVal(id,v){var el=document.getElementById(id); if(document.activeElement!==el) el.value=v;}
+
+/* ===== Urlop ===== */
+function vacationBalance(asOfStr){
+ var s=state.settings, hours=+s.vacationStartHours;
+ var startYear=+String(s.vacationStartDate).slice(0,4);
+ for(var yr=startYear+1; yr<=+asOfStr.slice(0,4); yr++){
+  if(asOfStr>=iso(yr,1,1)) hours+=+s.annualVacationDays*8;
+ }
+ var used=0, planned=0;
+ Object.keys(state.overrides).forEach(function(ds){
+  if(state.overrides[ds]==="U" && ds>s.vacationStartDate && ds<=asOfStr) used+=+s.vacationHoursPerDay;
+  if(state.overrides[ds]==="UP" && ds>todayISO()) planned+=+s.vacationHoursPerDay;
+ });
+ // dni U z cyklu nie występują, więc liczymy tylko nadpisania
+ return {hours:hours-used, used:used, planned:planned};
+}
+function renderVacation(y,m){
+ var asOf=iso(y,m,daysInMonth(y,m));
+ var v=vacationBalance(asOf);
+ document.getElementById("vacationInfo").innerHTML=
+  "<div class='kpis'>"+
+  "<div class='kpi'><div class='v'>"+v.hours+" h</div><div class='l'>saldo na koniec miesiąca</div></div>"+
+  "<div class='kpi'><div class='v'>"+(v.hours/8).toFixed(2).replace(".",",")+"</div><div class='l'>dni po 8 h</div></div>"+
+  "<div class='kpi'><div class='v'>"+(v.hours/12).toFixed(2).replace(".",",")+"</div><div class='l'>dni po 12 h</div></div>"+
+  "<div class='kpi'><div class='v'>"+v.planned+" h</div><div class='l'>urlop planowany (UP, jeszcze nie odjęty)</div></div>"+
+  "</div><p class='small'>Saldo startowe "+state.settings.vacationStartHours+" h na "+state.settings.vacationStartDate+
+  ", +"+state.settings.annualVacationDays+" dni po 8 h każdego 1 stycznia. Dzień U odejmuje "+
+  state.settings.vacationHoursPerDay+" h.</p>";
+}
+
+/* ===== Edycja dnia ===== */
+function fillCodeSelect(el,includeDefault){
+ el.innerHTML=(includeDefault?"<option value=''>— wg grafiku (cykl/święto) —</option>":"")+
+  CODES.map(function(c){return "<option value='"+c+"'>"+CODE_LABELS[c]+"</option>";}).join("");
+}
+function openDay(ds){
+ if(!currentRole){document.getElementById("loginModal").classList.remove("hidden");return;}
+ selectedDate=ds;
+ var panel=document.getElementById("dayPanel");
+ panel.classList.remove("hidden");
+ var dt=parseISO(ds);
+ document.getElementById("dayTitle").textContent=
+  dt.getDate()+" "+MONTH_NAMES[dt.getMonth()]+" "+dt.getFullYear()+(isHoliday(ds)?" (święto)":"");
+ var sel=document.getElementById("dayCode");
+ sel.value=Object.prototype.hasOwnProperty.call(state.overrides,ds)?state.overrides[ds]:"";
+ sel.disabled=currentRole!=="owner";
+ document.getElementById("dayBaseInfo").textContent=
+  "Wg grafiku: "+baseCode(ds)+(state.overrides[ds]?" · ręcznie ustawiono: "+state.overrides[ds]:"");
+ document.getElementById("dayComment").value=state.comments[ds]||"";
+ panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+document.addEventListener("click",function(e){
+ var cell=e.target.closest("[data-date]");
+ if(cell) openDay(cell.getAttribute("data-date"));
+});
+document.getElementById("saveDayBtn").addEventListener("click",function(){
+ if(!selectedDate||!currentRole) return;
+ if(currentRole==="owner"){
+  var code=document.getElementById("dayCode").value;
+  if(code) state.overrides[selectedDate]=code; else delete state.overrides[selectedDate];
+ }
+ var comment=document.getElementById("dayComment").value.trim();
+ if(comment) state.comments[selectedDate]=comment; else delete state.comments[selectedDate];
+ save(); renderAll(); openDay(selectedDate);
+});
+document.getElementById("closeDayBtn").addEventListener("click",function(){
+ document.getElementById("dayPanel").classList.add("hidden"); selectedDate=null;
+});
+
+/* ===== Nawigacja ===== */
+document.getElementById("prevYear").addEventListener("click",function(){viewYear--;renderAll();});
+document.getElementById("nextYear").addEventListener("click",function(){viewYear++;renderAll();});
+document.getElementById("viewYearBtn").addEventListener("click",function(){viewMode="year";renderAll();});
+document.getElementById("viewMonthBtn").addEventListener("click",function(){viewMode="month";renderAll();});
+document.getElementById("monthSelect").addEventListener("change",function(){
+ viewYear=+this.value.slice(0,4); renderAll();
+});
+
+/* ===== Logowanie lokalne ===== */
+document.getElementById("pinBtn").addEventListener("click",function(){
+ var pin=document.getElementById("pinInput").value.trim();
+ if(pin===String(state.settings.ownerPin)) currentRole="owner";
+ else if(pin===String(state.settings.wifePin)) currentRole="wife";
+ else {alert("Błędny PIN.");return;}
+ sessionStorage.setItem(LS_ROLE,currentRole);
+ document.getElementById("pinInput").value="";
+ document.getElementById("loginModal").classList.add("hidden");
+ renderAll();
+});
+document.getElementById("logoutBtn").addEventListener("click",function(){
+ currentRole=null; sessionStorage.removeItem(LS_ROLE); if(typeof closePayslip==="function")closePayslip();
+ if(fbApp&&window.firebase) firebase.auth().signOut();
+ renderAll();
+});
+
+/* ===== Narzędzia właściciela ===== */
+document.getElementById("rangeBtn").addEventListener("click",function(){
+ if(currentRole!=="owner") return;
+ var from=document.getElementById("rangeFrom").value, to=document.getElementById("rangeTo").value,
+     code=document.getElementById("rangeCode").value;
+ if(!from||!to||from>to){alert("Podaj poprawny zakres dat.");return;}
+ var d=parseISO(from), end=parseISO(to);
+ while(d<=end){
+  var ds=toISO(d);
+  if(code) state.overrides[ds]=code; else delete state.overrides[ds];
+  d=addDays(d,1);
+ }
+ save(); renderAll(); alert("Ustawiono kod dla zakresu "+from+" – "+to+".");
+});
+document.getElementById("regenBtn").addEventListener("click",function(){
+ if(currentRole!=="owner") return;
+ var from=document.getElementById("regenFrom").value;
+ if(!from){alert("Wybierz datę regeneracji.");return;}
+ if(!confirm("Wyczyścić ręczne nadpisania od "+from+" wzwyż i wrócić do cyklu ze świętami?")) return;
+ Object.keys(state.overrides).forEach(function(ds){if(ds>=from) delete state.overrides[ds];});
+ save(); renderAll();
+});
+document.getElementById("exportBtn").addEventListener("click",function(){
+ var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+ var a=document.createElement("a");
+ a.href=URL.createObjectURL(blob); a.download="grafik-pracy.json"; a.click();
+ URL.revokeObjectURL(a.href);
+});
+document.getElementById("importFile").addEventListener("change",function(){
+ if(currentRole!=="owner"||!this.files[0]) return;
+ var reader=new FileReader();
+ reader.onload=function(){
+  try{
+   var s=JSON.parse(reader.result), d=defaultState();
+   d.overrides=s.overrides||{}; d.comments=s.comments||{}; d.monthSettings=s.monthSettings||{};
+   d.settings=Object.assign({},DEFAULT_SETTINGS,s.settings||{});
+   state=d; save(); buildSettings(); renderAll(); alert("Zaimportowano dane.");
+  }catch(e){alert("Błąd importu: "+e.message);}
+ };
+ reader.readAsText(this.files[0]);
+});
+document.getElementById("saveMonthBtn").addEventListener("click",function(){
+ if(currentRole!=="owner") return;
+ var ym=document.getElementById("monthSelect").value;
+ state.monthSettings[ym]={
+  bonus:+document.getElementById("msBonus").value||0,
+  overtimeExtraHours:+document.getElementById("msOvertimeExtra").value||0,
+  sickBenefit:+document.getElementById("msSick").value||0,
+  baseCorrection:+document.getElementById("msBaseCorrection").value||0
+ };
+ save(); renderAll();
+});
+
+/* ===== Ustawienia ===== */
+function buildSettings(){
+ document.getElementById("settingsGrid").innerHTML=SETTING_FIELDS.map(function(f){
+  return "<div><label for='set_"+f[0]+"'>"+f[1]+"</label>"+
+   "<input id='set_"+f[0]+"' type='"+f[2]+"' step='any' value='"+esc(state.settings[f[0]])+"'></div>";
+ }).join("");
+ var cfg=localStorage.getItem(LS_CONFIG);
+ if(cfg) document.getElementById("fbConfig").value=cfg;
+}
+document.getElementById("saveSettingsBtn").addEventListener("click",function(){
+ if(currentRole!=="owner") return;
+ SETTING_FIELDS.forEach(function(f){
+  var v=document.getElementById("set_"+f[0]).value;
+  state.settings[f[0]]=(f[2]==="number")?(+v||0):v;
+ });
+ save(); renderAll();
+ document.getElementById("settingsStatus").textContent="Ustawienia zapisane.";
+});
+
+/* ===== Firebase ===== */
+function parseConfig(text){
+ text=text.trim(); if(!text) return null;
+ try{return JSON.parse(text);}catch(e){}
+ var obj={}, re=/(\w+)\s*:\s*"([^"]*)"/g, m;
+ while((m=re.exec(text))!==null) obj[m[1]]=m[2];
+ return obj.apiKey?obj:null;
+}
+function initFirebase(){
+ var raw=localStorage.getItem(LS_CONFIG);
+ if(!raw||!window.firebase) return;
+ var cfg=parseConfig(raw);
+ if(!cfg){setSync("Nieprawidłowy firebaseConfig.");return;}
+ try{
+  fbApp=firebase.apps.length?firebase.app():firebase.initializeApp(cfg);
+ }catch(e){setSync("Błąd Firebase: "+e.message);return;}
+ document.getElementById("firebaseLogin").classList.remove("hidden");
+ document.getElementById("localLogin").classList.add("hidden");
+ setSync("Firebase połączony. Zaloguj się e-mailem.");
+ firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(function(){});
+ firebase.auth().onAuthStateChanged(function(user){
+  fbUser=user;
+  if(!user){ if(fbUnsub){fbUnsub();fbUnsub=null;} return; }
+  var email=(user.email||"").toLowerCase();
+  if(state.settings.wifeEmail&&email===String(state.settings.wifeEmail).toLowerCase()) currentRole="wife";
+  else currentRole="owner";
+  sessionStorage.setItem(LS_ROLE,currentRole);
+  setSync("Zalogowano w Firebase jako "+user.email+" — synchronizacja włączona.");
+  var ref=firebase.firestore().collection("schedule").doc("main");
+  if(fbUnsub) fbUnsub();
+  fbUnsub=ref.onSnapshot(function(snap){
+   if(snap.exists&&!applyingRemote){
+    var d=snap.data();
+    state.overrides=d.overrides||{}; state.comments=d.comments||{};
+    state.monthSettings=d.monthSettings||{};
+    state.settings=Object.assign({},DEFAULT_SETTINGS,d.settings||{});
+    // rola po wczytaniu ustawień z chmury
+    if(state.settings.wifeEmail&&email===String(state.settings.wifeEmail).toLowerCase()) currentRole="wife";
+    saveLocal(); buildSettings(); renderAll();
+   }else if(!snap.exists&&currentRole==="owner"){
+    save(); // utwórz dokument startowy
+   }
+  },function(e){setSync("Błąd Firestore: "+e.message);});
+  renderAll();
+ });
+}
+document.getElementById("fbLoginBtn").addEventListener("click",function(){
+ var email=document.getElementById("emailInput").value.trim(),
+     pass=document.getElementById("passInput").value;
+ firebase.auth().signInWithEmailAndPassword(email,pass)
+  .catch(function(e){alert("Błąd logowania: "+e.message);});
+});
+document.getElementById("fbSaveBtn").addEventListener("click",function(){
+ var text=document.getElementById("fbConfig").value;
+ if(!parseConfig(text)){alert("Nie udało się odczytać configu. Wklej JSON albo obiekt JS z konsoli Firebase.");return;}
+ localStorage.setItem(LS_CONFIG,text);
+ alert("Config zapisany. Strona zostanie przeładowana, aby połączyć Firebase.");
+ location.reload();
+});
+document.getElementById("fbClearBtn").addEventListener("click",function(){
+ localStorage.removeItem(LS_CONFIG); location.reload();
+});
+
+/* ===== Start ===== */
+fillCodeSelect(document.getElementById("dayCode"),true);
+fillCodeSelect(document.getElementById("rangeCode"),true);
+renderLegend(); buildSettings(); initFirebase(); renderAll();
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+}
+
+/* ===== Pasek: dodatkowe okno tylko po PIN-ie właściciela ===== */
+var payslipUnlocked=false;
+function closePayslip(){
+ payslipUnlocked=false;
+ document.getElementById("payslipModal").classList.add("hidden");
+ document.getElementById("payslip").innerHTML="";
+ document.getElementById("monthKpis").innerHTML="";
+ document.getElementById("vacationInfo").innerHTML="";
+}
+document.getElementById("openPayslipBtn").addEventListener("click",function(){
+ if(currentRole!=="owner"){alert("Pasek jest dostępny tylko dla właściciela.");return;}
+ payslipUnlocked=true;
+ document.getElementById("payslipModal").classList.remove("hidden");
+ renderAll();
+});
+document.getElementById("closePayslipBtn").addEventListener("click",closePayslip);
+document.getElementById("payslipModal").addEventListener("click",function(e){if(e.target===this)closePayslip();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closePayslip();});
+
+/* ===== Okna: logowanie i ustawienia ===== */
+document.getElementById("openLoginBtn").addEventListener("click",function(){
+ document.getElementById("loginModal").classList.remove("hidden");
+ var i=document.getElementById("pinInput"); if(i) i.focus();
+});
+document.getElementById("closeLoginBtn").addEventListener("click",function(){
+ document.getElementById("loginModal").classList.add("hidden");
+});
+document.getElementById("loginModal").addEventListener("click",function(e){if(e.target===this)this.classList.add("hidden");});
+document.getElementById("pinInput").addEventListener("keydown",function(e){
+ if(e.key==="Enter") document.getElementById("pinBtn").click();
+});
+document.getElementById("openSettingsBtn").addEventListener("click",function(){
+ if(currentRole!=="owner"){alert("Ustawienia są dostępne tylko dla właściciela.");return;}
+ buildSettings();
+ document.getElementById("settingsModal").classList.remove("hidden");
+});
+function closeSettings(){document.getElementById("settingsModal").classList.add("hidden");}
+document.getElementById("closeSettingsBtn").addEventListener("click",closeSettings);
+document.getElementById("settingsModal").addEventListener("click",function(e){if(e.target===this)closeSettings();});
+document.addEventListener("keydown",function(e){
+ if(e.key==="Escape"){closeSettings();document.getElementById("loginModal").classList.add("hidden");}
+});
+</script>
+</body>
+</html>
