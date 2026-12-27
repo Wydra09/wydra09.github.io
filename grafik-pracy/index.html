@@ -625,6 +625,9 @@ document.getElementById("pinBtn").addEventListener("click",function(){
  sessionStorage.setItem(LS_ROLE,currentRole);
  document.getElementById("pinInput").value="";
  document.getElementById("loginModal").classList.add("hidden");
+ if(fbApp&&window.firebase&&!fbUser){
+  firebase.auth().signInAnonymously().catch(function(e){setSync("Błąd połączenia Firebase: "+e.message);});
+ }
  renderAll();
 });
 document.getElementById("logoutBtn").addEventListener("click",function(){
@@ -721,18 +724,15 @@ function initFirebase(){
  try{
   fbApp=firebase.apps.length?firebase.app():firebase.initializeApp(cfg);
  }catch(e){setSync("Błąd Firebase: "+e.message);return;}
- document.getElementById("firebaseLogin").classList.remove("hidden");
- document.getElementById("localLogin").classList.add("hidden");
- setSync("Firebase połączony. Zaloguj się e-mailem.");
+ setSync("Firebase połączony. Zaloguj się PIN-em.");
  firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(function(){});
  firebase.auth().onAuthStateChanged(function(user){
   fbUser=user;
   if(!user){ if(fbUnsub){fbUnsub();fbUnsub=null;} return; }
   var email=(user.email||"").toLowerCase();
-  if(state.settings.wifeEmail&&email===String(state.settings.wifeEmail).toLowerCase()) currentRole="wife";
-  else currentRole="owner";
+  if(!currentRole) return; // rola tylko z PIN-u; samo połączenie Firebase nie loguje
   sessionStorage.setItem(LS_ROLE,currentRole);
-  setSync("Zalogowano w Firebase jako "+user.email+" — synchronizacja włączona.");
+  setSync("Połączono z Firebase — synchronizacja włączona.");
   var ref=firebase.firestore().collection("schedule").doc("main");
   if(fbUnsub) fbUnsub();
   fbUnsub=ref.onSnapshot(function(snap){
@@ -741,8 +741,6 @@ function initFirebase(){
     state.overrides=d.overrides||{}; state.comments=d.comments||{};
     state.monthSettings=d.monthSettings||{};
     state.settings=Object.assign({},DEFAULT_SETTINGS,d.settings||{});
-    // rola po wczytaniu ustawień z chmury
-    if(state.settings.wifeEmail&&email===String(state.settings.wifeEmail).toLowerCase()) currentRole="wife";
     saveLocal(); buildSettings(); renderAll();
    }else if(!snap.exists&&currentRole==="owner"){
     save(); // utwórz dokument startowy
