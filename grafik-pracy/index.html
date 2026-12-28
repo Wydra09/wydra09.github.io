@@ -213,14 +213,6 @@ table.pay tr.total td{font-weight:800;border-top:2px solid var(--ink)}
 <section id="settingsCard">
  <h3>Ustawienia płacy i urlopu</h3>
  <div class="grid" id="settingsGrid"></div>
- <h3>Firebase (synchronizacja z żoną)</h3>
- <p class="small">Wklej firebaseConfig z konsoli Firebase (JSON albo obiekt JS). Config zapisuje się tylko w tej przeglądarce (localStorage) — na telefonie żony wklej go też. Instrukcja w README.md.</p>
- <label for="fbConfig">firebaseConfig</label>
- <textarea id="fbConfig" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
- <div class="row" style="margin-top:10px">
-  <div class="narrow"><button id="fbSaveBtn">Zapisz config i połącz</button></div>
-  <div class="narrow"><button class="secondary" id="fbClearBtn">Usuń config (tryb lokalny)</button></div>
- </div>
  <div class="status" id="settingsStatus">Zmiany ustawień zapisują się przyciskiem poniżej.</div>
  <div class="row" style="margin-top:12px">
   <div class="narrow"><button id="saveSettingsBtn">Zapisz ustawienia</button></div>
@@ -270,6 +262,10 @@ var SETTING_FIELDS = [
  ["ownerEmail","E-mail właściciela (Firebase)","email"],["wifeEmail","E-mail żony (Firebase)","email"]
 ];
 var LS_DATA="grafikPracyData", LS_CONFIG="grafikFirebaseConfig", LS_ROLE="grafikRole";
+/* Config Firebase wpisany na stałe: zamień null na swój firebaseConfig, np.
+   var EMBEDDED_CONFIG = {apiKey:"...",authDomain:"...",projectId:"...",appId:"..."};
+   Wtedy żadne urządzenie nie musi wklejać configu w ustawieniach. */
+var EMBEDDED_CONFIG = {apiKey:"AIzaSyAzYjIIyl6ncCcyo5Krrnrp2lK4rM7Idn8",authDomain:"grafik-pracy-19131.firebaseapp.com",projectId:"grafik-pracy-19131",storageBucket:"grafik-pracy-19131.firebasestorage.app",messagingSenderId:"1034405257699",appId:"1:1034405257699:web:dd12c48f3f9f45387c80d6"};
 var state = loadLocal();
 var currentRole = sessionStorage.getItem(LS_ROLE) || null; localStorage.removeItem(LS_ROLE); // "owner" | "wife"
 var viewYear = Math.max(2026, new Date().getFullYear());
@@ -420,7 +416,7 @@ function renderAll(){
 }
 function renderRole(){
  var who=document.getElementById("whoami");
- who.textContent = currentRole==="owner" ? "Właściciel" : currentRole==="wife" ? "Żona" : "";
+ who.textContent = currentRole==="owner" ? "Karol" : currentRole==="wife" ? "Ania" : "";
  document.querySelectorAll(".owner-only").forEach(function(el){
   el.classList.toggle("hidden",currentRole!=="owner");
  });
@@ -695,8 +691,7 @@ function buildSettings(){
   return "<div><label for='set_"+f[0]+"'>"+f[1]+"</label>"+
    "<input id='set_"+f[0]+"' type='"+f[2]+"' step='any' value='"+esc(state.settings[f[0]])+"'></div>";
  }).join("");
- var cfg=localStorage.getItem(LS_CONFIG);
- if(cfg) document.getElementById("fbConfig").value=cfg;
+
 }
 document.getElementById("saveSettingsBtn").addEventListener("click",function(){
  if(currentRole!=="owner") return;
@@ -718,8 +713,9 @@ function parseConfig(text){
 }
 function initFirebase(){
  var raw=localStorage.getItem(LS_CONFIG);
- if(!raw||!window.firebase) return;
- var cfg=parseConfig(raw);
+ if(!window.firebase) return;
+ var cfg=raw?parseConfig(raw):EMBEDDED_CONFIG;
+ if(!cfg) return;
  if(!cfg){setSync("Nieprawidłowy firebaseConfig.");return;}
  try{
   fbApp=firebase.apps.length?firebase.app():firebase.initializeApp(cfg);
@@ -754,16 +750,6 @@ document.getElementById("fbLoginBtn").addEventListener("click",function(){
      pass=document.getElementById("passInput").value;
  firebase.auth().signInWithEmailAndPassword(email,pass)
   .catch(function(e){alert("Błąd logowania: "+e.message);});
-});
-document.getElementById("fbSaveBtn").addEventListener("click",function(){
- var text=document.getElementById("fbConfig").value;
- if(!parseConfig(text)){alert("Nie udało się odczytać configu. Wklej JSON albo obiekt JS z konsoli Firebase.");return;}
- localStorage.setItem(LS_CONFIG,text);
- alert("Config zapisany. Strona zostanie przeładowana, aby połączyć Firebase.");
- location.reload();
-});
-document.getElementById("fbClearBtn").addEventListener("click",function(){
- localStorage.removeItem(LS_CONFIG); location.reload();
 });
 
 /* ===== Start ===== */
