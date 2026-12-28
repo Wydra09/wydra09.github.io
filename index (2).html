@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moje Aplikacje Webowe</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f1f2f6;
+            color: #2f3542;
+            max-width: 500px; /* Zwężenie pod widok mobilny */
+            margin: 20px auto;
+            padding: 15px;
+        }
+        h1 { color: #1e272e; text-align: center; margin-bottom: 5px; font-size: 24px; }
+        .subtitle { text-align: center; color: #747d8c; margin-bottom: 25px; font-size: 14px; }
+        
+        /* Układ w jednej kolumnie */
+        .grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.2s ease;
+            border: 1px solid #e4e7eb;
+            display: flex;
+            flex-direction: column;
+        }
+        .card:hover, .card:active {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+        }
+        
+        /* Akcenty kolorystyczne dla poszczególnych kart */
+        .card.morskie { border-left: 5px solid #00a8ff; }
+        .card.bomber { border-left: 5px solid #ffa502; }
+        .card.stoper { border-left: 5px solid #3742fa; }
+        .card.garaz { border-left: 5px solid #2ed573; }
+        .card.grafik { border-left: 5px solid #e84118; }
+        .card.trening { border-left: 5px solid #9b59b6; }
+
+        .card h2 { margin: 0 0 8px 0; font-size: 18px; }
+        .card p { margin: 0; font-size: 13px; color: #57606f; line-height: 1.4; }
+        .tag {
+            align-self: flex-start;
+            margin-top: 12px;
+            padding: 4px 8px;
+            background: #f1f2f6;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            color: #747d8c;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Moje Portfolio Aplikacji Webowych</h1>
+    <div class="subtitle">Kolekcja projektów stworzonych wspólnie z AI</div>
+
+    <div class="grid">
+        
+        <!-- 1. GRAFIK PRACY -->
+        <a href="grafik-pracy/" class="card grafik">
+            <h2>📅 Grafik Pracy</h2>
+            <p>Grafik zmian 12-godzinnych z komentarzami Ani, podsumowaniem miesiąca i paskiem płacowym. Synchronizacja przez Firebase.</p>
+            <div class="tag">Aplikacja / Firebase</div>
+        </a>
+
+        <!-- 2. TRENING -->
+        <a href="trening/" class="card trening">
+            <h2>🏋️ Trening</h2>
+            <p>Aplikacja treningowa.</p>
+            <div class="tag">Aplikacja / Trening</div>
+        </a>
+
+        <!-- 3. STOPER TRENINGOWY -->
+        <a href="Stoper/" class="card stoper">
+            <h2>⏱️ Stoper Treningowy</h2>
+            <p>Aplikacja do odmierzania czasu i ilości powtórzeń ćwiczeń z wbudowanym lektorem głosowym. Zoptymalizowana pod smartfony.</p>
+            <div class="tag">Aplikacja / Trening</div>
+        </a>
+
+        <!-- 1. MANEWRY MORSKIE -->
+        <a href="morskie/" class="card morskie">
+            <h2>⚓ Manewry Morskie Online</h2>
+            <p>Kultowa polska gra planszowa w wersji sieciowej. Strategiczne starcia floty na morzu z systemem Mgły Wojny.</p>
+            <div class="tag">Gra / WebRTC / P2P</div>
+        </a>
+
+        <!-- 2. BOMBERMAN -->
+        <a href="Bomberman/" class="card bomber">
+            <h2>💣 Klasyczny Bomberman</h2>
+            <p>Zręcznościowa gra retro przeniesiona do przeglądarki. Podkładaj bomby, niszcz przeszkody i unikaj eksplozji!</p>
+            <div class="tag">Gra / JS</div>
+        </a>
+
+        <!-- 4. SYMULATOR GARAŻU -->
+        <a href="symulator-garazu/" class="card garaz">
+            <h2>🚗 Symulator wjazdu do garażu</h2>
+            <p>Interaktywne narzędzie do sprawdzania geometrii podjazdu o długości 305 cm. Wykrywa kolizje podwozia w czasie rzeczywistym.</p>
+            <div class="tag">Narzędzie / Canvas</div>
+        </a>
+
+    </div>
+
+</body>
