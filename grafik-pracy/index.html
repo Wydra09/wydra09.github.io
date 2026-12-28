@@ -116,7 +116,11 @@ td.crossH{box-shadow:inset 0 3px 0 var(--accent),inset 0 -3px 0 var(--accent)}
 td.crossV{box-shadow:inset 3px 0 0 var(--accent),inset -3px 0 0 var(--accent)}
 td.day.selected,.mday.selected{outline:3px solid var(--accent);outline-offset:-3px}
 .topbar select,.topbar input[type=text]{width:auto;flex:0 0 auto;padding:8px;font-size:14px;min-height:40px}
-.topbar #dayCommentTop{flex:1 1 120px;min-width:90px}
+.topbar #dayCommentTop{flex:1 1 70px;min-width:56px}
+.topbar #dayCodeTop{max-width:118px}
+.topbar input[type=month]{max-width:132px}
+.topbar{gap:4px}
+.topbar button{padding:8px 7px}
 .topbar .seldate{font-weight:800;min-width:48px;text-align:center}
 </style>
 </head>
@@ -583,7 +587,22 @@ function fillCodeSelect(el,includeDefault){
   CODES.map(function(c){return "<option value='"+c+"'>"+CODE_LABELS[c]+"</option>";}).join("");
 }
 function openDay(ds,cellEl){
- if(!currentRole){document.getElementById("loginModal").classList.remove("hidden");return;}
+ if(!currentRole){
+  selectedDate=ds;
+  var dt0=parseISO(ds);
+  document.getElementById("selDateLabel").textContent=pad(dt0.getDate())+"."+pad(dt0.getMonth()+1);
+  document.querySelectorAll(".selected,.crossH,.crossV").forEach(function(el){el.classList.remove("selected","crossH","crossV");});
+  if(cellEl){
+   cellEl.classList.add("selected");
+   if(cellEl.tagName==="TD"){
+    var row0=cellEl.parentNode, idx0=cellEl.cellIndex;
+    for(var i0=0;i0<idx0;i0++) row0.cells[i0].classList.add("crossH");
+    var tbl0=cellEl.closest("table");
+    for(var r0=0;r0<row0.rowIndex;r0++){var c0=tbl0.rows[r0].cells[idx0]; if(c0)c0.classList.add("crossV");}
+   }
+  }
+  return;
+ }
  selectedDate=ds;
  var panel=document.getElementById("dayPanel");
  var dt=parseISO(ds);
@@ -824,7 +843,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")closePayslip
 /* ===== Okna: logowanie i ustawienia ===== */
 document.getElementById("openLoginBtn").addEventListener("click",function(){
  document.getElementById("loginModal").classList.remove("hidden");
- var i=document.getElementById("pinInput"); if(i) i.focus();
+ var i=document.getElementById("pinInput"); if(i){i.value="";setTimeout(function(){i.focus();i.click();},60);}
 });
 document.getElementById("closeLoginBtn").addEventListener("click",function(){
  document.getElementById("loginModal").classList.add("hidden");
