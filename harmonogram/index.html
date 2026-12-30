@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2f5d50">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Harmonogram">
+  <title>Harmonogram</title>
+  <!-- Czcionka Inter dla maksymalnej czytelności na telefonie i komputerze -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            forest: '#2f5d50',
+            forestDark: '#23473d',
+            cream: '#f4f1ea',
+            sand: '#efe7d8',
+            sandLine: '#d6ccba',
+            ochre: '#8a5a2b',
+            ink: '#22201c'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Bazowe style zapewniające brak poziomego przewijania strony i ostre linie siatki */
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #f4f1ea;
+      color: #22201c;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Kontener przewijany tabeli rocznej z zablokowanym pierwszym wierszem i kolumną */
+    .year-scroll {
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      max-height: calc(100dvh - 76px);
+      border: 1px solid #d6ccba;
+      border-radius: 12px;
+      background: #ffffff;
+    }
+
+    /* border-collapse: separate eliminuje znikanie obramowań przy position: sticky */
+    table.year-grid {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      min-width: 1040px;
+      font-size: 12px;
+      table-layout: fixed;
+    }
+    table.year-grid th,
+    table.year-grid td {
+      border-right: 1px solid #ddd5c7;
+      border-bottom: 1px solid #ddd5c7;
+      padding: 2px 1px;
+      text-align: center;
+      vertical-align: middle;
+      background-clip: padding-box;
+    }
+    table.year-grid thead th {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #e9e2d2;
+      color: #3a342a;
+      font-weight: 700;
+      height: 28px;
+      border-bottom: 2px solid #c9bea9;
+    }
+    table.year-grid th.col-month,
+    table.year-grid td.col-month {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      background: #efe7d8;
+      text-align: left;
+      padding: 4px 8px;
+      white-space: nowrap;
+      width: 96px;
+      min-width: 96px;
+      max-width: 96px;
+      font-weight: 700;
+      font-size: 12px;
+      color: #2c261d;
+      border-right: 2px solid #c9bea9;
+    }
+    table.year-grid thead th.col-month {
+      z-index: 30;
+      text-align: center;
+      background: #e1d8c5;
+      font-size: 13px;
+    }
+    table.year-grid td.day-cell {
+      cursor: pointer;
+      height: 44px;
+      background: #ffffff;
+      position: relative;
+      user-select: none;
+    }
+    table.year-grid td.day-cell.is-weekend {
+      background: #f8e5c5;
+    }
+    table.year-grid td.day-cell.is-holiday {
+      background: #f8cbc6;
+    }
+    table.year-grid td.day-cell.is-empty {
+      background: #f5f2eb;
+      cursor: default;
+    }
+    table.year-grid td.day-cell .dow-label {
+      display: block;
+      font-size: 9px;
+      line-height: 1.1;
+      color: #6f6a5e;
+      font-weight: 500;
+    }
+    table.year-grid td.day-cell.is-weekend .dow-label,
+    table.year-grid td.day-cell.is-holiday .dow-label {
+      color: #b02a1e;
+      font-weight: 800;
+    }
+    table.year-grid td.day-cell .shift-code {
+      display: block;
+      font-size: 12px;
+      line-height: 1.25;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    table.year-grid td.day-cell .comment-dot {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      font-size: 9px;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    /* Dzisiejszy dzień */
+    table.year-grid td.day-cell.is-today {
+      box-shadow: inset 0 0 0 2px #2f5d50;
+    }
+    .month-cell.is-today {
+      box-shadow: inset 0 0 0 3px #2f5d50;
+    }
+
+    /* Dokładne linie nawigacyjne (bez zmiany koloru tła!) */
+    table.year-grid td.cross-h {
+      box-shadow: inset 0 3px 0 #8a5a2b, inset 0 -3px 0 #8a5a2b;
+      z-index: 5;
+    }
+    table.year-grid td.cross-v {
+      box-shadow: inset 3px 0 0 #8a5a2b, inset -3px 0 0 #8a5a2b;
+      z-index: 5;
+    }
+    table.year-grid td.day-cell.is-selected {
+      box-shadow: inset 0 0 0 3px #8a5a2b;
+      z-index: 8;
+    }
+    table.year-grid td.day-cell.is-selected.is-today {
+      box-shadow: inset 0 0 0 3px #8a5a2b;
+    }
+    .month-cell.is-selected {
+      box-shadow: inset 0 0 0 3px #8a5a2b;
+    }
+
+    /* Kolory kodów zmian */
+    .c-A { color: #1d5c99; }
+    .c-B { color: #5b2d8e; }
+    .c-W { color: #8c867a; }
+    .c-U { color: #167a32; }
+    .c-UP { color: #4ba85c; }
+    .c-S { color: #b91c1c; }
+    .c-CH { color: #b45309; }
+    .c-188 { color: #0f766e; }
+    .c-extra { color: #be185d; }
+    .c-short { color: #0369a1; }
+
+    /* Widok miesięczny */
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+    @media (min-width: 640px) {
+      .month-grid { gap: 8px; }
+    }
+    .month-cell {
+      border: 1px solid #d6ccba;
+      border-radius: 10px;
+      background: #ffffff;
+      min-height: 76px;
+      padding: 6px;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    @media (min-width: 640px) {
+      .month-cell { min-height: 98px; padding: 8px; }
+    }
+    .month-cell.is-weekend { background: #f8e5c5; }
+    .month-cell.is-holiday { background: #f8cbc6; }
+    .month-cell.is-empty { background: transparent; border: none; cursor: default; }
+
+    /* Pasek górny: wymuszenie jednej linii bez przewijania na telefonie */
+    .topbar-compact select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, #ffffff 50%),
+                        linear-gradient(135deg, #ffffff 50%, transparent 50%);
+      background-position: calc(100% - 8px) 52%, calc(100% - 4px) 52%;
+      background-size: 4px 4px, 4px 4px;
+      background-repeat: no-repeat;
+      padding-right: 16px;
+    }
+    .topbar-compact select option {
+      color: #22201c;
+      background: #ffffff;
+    }
+
+    /* Tryb drukowania paska płacowego */
+    @media print {
+      body { background: #ffffff !important; }
+      header, main, .no-print { display: none !important; }
+      #payslipModal {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        background: none !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #payslipDialog {
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-cream text-ink min-h-screen antialiased">
+
+  <!-- Górny zielony pasek: zawsze jedna linia, bez zbędnego tytułu strony -->
+  <header class="sticky top-0 z-40 bg-forest text-white shadow-md no-print">
+    <div class="topbar-compact flex items-center flex-nowrap gap-1 sm:gap-2 px-1.5 sm:px-3 h-12 sm:h-14 w-full">
+
+      <!-- Grupa nawigacji: na mobile ukrywana tylko gdy otwarta jest edycja dnia -->
+      <div id="navControls" class="flex items-center flex-nowrap gap-1 sm:gap-2 flex-1 min-w-0">
+        <!-- Własne kompaktowe selektory miesiąca i roku (zawsze czytelny pełny rok na 360px) -->
+        <select id="monthPicker" aria-label="Wybór miesiąca"
+          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 w-[52px] sm:w-[96px]">
+        </select>
+        <select id="yearPicker" aria-label="Wybór roku"
+          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 w-[62px] sm:w-[74px]">
+        </select>
+        <!-- Przycisk przełączania widoku Rok / Miesiąc -->
+        <button id="viewToggleBtn" type="button"
+          class="bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg h-9 px-2 sm:px-3 text-[13px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
+          Miesiąc
+        </button>
+
+        <!-- Edycja dnia inline na szerokim ekranie (desktop) umieszczona tuż obok w jednym pasku -->
+        <div id="desktopEditPlaceholder" class="hidden md:flex items-center gap-1.5 flex-1 min-w-0 ml-1"></div>
+
+        <div class="flex-1 min-w-[2px] md:hidden"></div>
+
+        <!-- Status synchronizacji (dyskretna kropka) -->
+        <span id="syncDot" title="Tryb podglądu lokalnego"
+          class="w-2 h-2 rounded-full bg-amber-300 shrink-0 hidden sm:inline-block"></span>
+
+        <!-- Imię po zalogowaniu -->
+        <span id="whoBadge" class="hidden text-[12px] sm:text-sm font-bold text-amber-100 whitespace-nowrap shrink-0 px-0.5"></span>
+
+        <!-- Zmień własny PIN (widoczne tylko dla partnera w trybie Firebase) -->
+        <button id="openPartnerPinBtn" type="button" aria-label="Zmień swój PIN" title="Zmień swój PIN"
+          class="hidden bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg h-9 w-8 sm:w-9 flex items-center justify-center text-sm shrink-0 transition">
+          🔐
+        </button>
+
+        <!-- Koło zębate ustawień (wyłącznie dla właściciela) -->
+        <button id="openSettingsBtn" type="button" aria-label="Ustawienia" title="Ustawienia i pasek płacowy"
+          class="hidden bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg h-9 w-8 sm:w-9 flex items-center justify-center text-base shrink-0 transition">
+          ⚙
+        </button>
+
+        <!-- Zaloguj / Wyloguj -->
+        <button id="openLoginBtn" type="button"
+          class="bg-white text-forest hover:bg-amber-50 active:scale-95 rounded-lg h-9 px-2.5 sm:px-3 text-[13px] sm:text-sm font-bold whitespace-nowrap shrink-0 shadow-sm transition">
+          Zaloguj
+        </button>
+        <button id="logoutBtn" type="button"
+          class="hidden bg-white/15 hover:bg-red-600/80 active:scale-95 text-white border border-white/25 rounded-lg h-9 px-2 sm:px-3 text-[12px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
+          Wyloguj
+        </button>
+      </div>
+
+      <!-- Inline edytor dnia: na mobile przejmuje jedyny zielony pasek; na desktopie widoczny w tym samym wierszu -->
+      <div id="inlineDayEditor" class="hidden items-center flex-nowrap gap-1 sm:gap-1.5 flex-1 min-w-0 md:flex-initial">
+        <button id="cancelDayEditBtn" type="button" aria-label="Wróć do paska" title="Zamknij edycję dnia"
+          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 w-8 flex items-center justify-center text-sm font-bold shrink-0 md:hidden">
+          ←
+        </button>
+        <span id="selDateBadge"
+          class="text-[13px] sm:text-sm font-extrabold text-amber-200 whitespace-nowrap shrink-0 tabular-nums px-0.5">
+        </span>
+        <select id="dayCodeTop" aria-label="Kod zmiany"
+          class="hidden bg-white/15 hover:bg-white/25 text-white border border-white/30 rounded-lg h-9 px-1.5 text-[13px] font-bold shrink-0 w-[62px] sm:w-[70px] focus:outline-none focus:ring-2 focus:ring-amber-300">
+        </select>
+        <input id="dayCommentTop" type="text" placeholder="Komentarz..." aria-label="Komentarz do dnia"
+          class="hidden bg-white text-ink placeholder-stone-400 rounded-lg h-9 px-2 text-[13px] sm:text-sm flex-1 min-w-[84px] md:w-44 lg:w-60 focus:outline-none focus:ring-2 focus:ring-amber-300">
+        <button id="saveDayTopBtn" type="button"
+          class="hidden bg-amber-400 hover:bg-amber-300 active:scale-95 text-stone-900 rounded-lg h-9 px-2.5 sm:px-3 text-[13px] font-extrabold whitespace-nowrap shrink-0 shadow-sm transition">
+          Zapisz
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Główny obszar kalendarza zajmujący całą szerokość ekranu -->
+  <main class="w-full p-1.5 sm:p-2.5 no-print">
+    <!-- Widok roczny -->
+    <section id="yearView" class="year-scroll" aria-label="Grafik roczny"></section>
+
+    <!-- Widok miesięczny -->
+    <section id="monthView" class="hidden bg-white border border-sandLine rounded-xl p-2 sm:p-3 shadow-sm" aria-label="Grafik miesięczny"></section>
+
+    <!-- Zwijana legenda kodów (kompaktowa, brak stałego dolnego paska) -->
+    <details class="mt-2 bg-white/80 border border-sandLine rounded-xl px-3 py-2 text-xs sm:text-sm">
+      <summary class="cursor-pointer font-semibold text-stone-700 select-none">Legenda kodów zmian</summary>
+      <div id="legendGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-1.5 mt-2 pt-2 border-t border-sandLine/70"></div>
+      <p class="text-[11px] sm:text-xs text-stone-500 mt-2 leading-relaxed">
+        Cykl 8-dniowy: <b>A A W B B W W W</b> (kotwica: 14.12.2026 = A). Święta państwowe (<b>Ś</b>) domyślnie przesuwają cykl.
+        Listopad 2026 domyślnie ustawiony jako <b>CH</b>. Kliknięcie dnia podświetla wiersz i kolumnę.
+        Ikona 💬 oznacza zapisany komentarz (treść widoczna wyłącznie po zalogowaniu).
+      </p>
+    </details>
+  </main>
+
+  <!-- Okno logowania PIN-em (zero domyślnych PIN-ów w tekście!) -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-label="Logowanie">
+    <div class="bg-white border border-sandLine rounded-2xl shadow-2xl w-full max-w-sm p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-extrabold text-ink">Logowanie</h2>
+        <button id="closeLoginBtn" type="button" aria-label="Zamknij"
+          class="w-9 h-9 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold transition">✕</button>
+      </div>
+
+      <!-- Formularz PIN-u (używany w trybie Firebase Wariant A) -->
+      <form id="pinLoginForm" class="space-y-3">
+        <div>
+          <label for="pinInput" class="block text-sm font-semibold text-stone-700 mb-1">Wpisz swój PIN</label>
+          <input id="pinInput" type="password" inputmode="numeric" autocomplete="off"
+            placeholder="••••••"
+            class="w-full h-12 px-4 text-center text-xl tracking-[0.3em] font-bold border-2 border-sandLine rounded-xl bg-stone-50 focus:bg-white focus:border-forest focus:outline-none">
+        </div>
+        <p id="loginError" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+        <button id="pinSubmitBtn" type="submit"
+          class="w-full h-12 rounded-xl bg-forest hover:bg-forestDark active:scale-[0.99] text-white font-bold text-base shadow transition">
+          Wejdź
+        </button>
+      </form>
+
+      <!-- Tryb podglądu bez podpiętego Firebase (ukrywany automatycznie po wklejeniu prawdziwego configu!) -->
+      <div id="previewModeBox" class="hidden space-y-2.5 pt-1">
+        <p class="text-xs text-amber-900 bg-amber-50 border border-amber-300 rounded-xl p-3 leading-relaxed">
+          <b>Tryb podglądu (bez bazy Firebase):</b> wklej konfigurację nowego projektu Firebase w pliku <code class="font-mono">index.html</code>, aby włączyć logowanie 6-cyfrowym PIN-em i synchronizację na żywo.
+          Poniżej możesz przetestować obie role lokalnie:
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="demoOwnerBtn" type="button"
+            class="h-11 rounded-xl bg-forest hover:bg-forestDark text-white font-bold text-sm transition">
+            Podgląd: Karol
+          </button>
+          <button id="demoWifeBtn" type="button"
+            class="h-11 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-900 font-bold text-sm transition">
+            Podgląd: Ania
+          </button>
+        </div>
+      </div>
+
+      <p id="loginSyncNote" class="text-[11px] text-stone-500 mt-3 text-center"></p>
+    </div>
+  </div>
+
+  <!-- Okno zmiany własnego PIN-u (dla Karola w Ustawieniach lub dla Ani z jej ikony) -->
+  <div id="partnerPinModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-label="Zmiana PIN-u">
+    <div class="bg-white border border-sandLine rounded-2xl shadow-2xl w-full max-w-sm p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-extrabold text-ink">Zmień swój PIN</h2>
+        <button id="closePartnerPinBtn" type="button" aria-label="Zamknij"
+          class="w-9 h-9 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="partnerOldPin" class="block text-sm font-semibold text-stone-700 mb-1">Obecny PIN</label>
+          <input id="partnerOldPin" type="password" inputmode="numeric" autocomplete="off"
+            class="w-full h-11 px-3 border border-sandLine rounded-xl focus:border-forest focus:outline-none">
+        </div>
+        <div>
+          <label for="partnerNewPin" class="block text-sm font-semibold text-stone-700 mb-1">Nowy PIN (min. 6 znaków/cyfr)</label>
+          <input id="partnerNewPin" type="password" inputmode="numeric" autocomplete="off"
+            class="w-full h-11 px-3 border border-sandLine rounded-xl focus:border-forest focus:outline-none">
+        </div>
+        <p id="partnerPinMsg" class="hidden text-xs rounded-lg px-3 py-2 font-medium"></p>
+        <button id="savePartnerPinBtn" type="button"
+          class="w-full h-11 rounded-xl bg-forest hover:bg-forestDark text-white font-bold transition">
+          Zapisz nowy PIN
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Okno Ustawień i Narzędzi (WYŁĄCZNIE dla właściciela, wyraźne kontrastowe tło!) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-stone-900/65 backdrop-blur-[2px] overflow-y-auto p-2.5 sm:p-5 no-print" role="dialog" aria-modal="true" aria-label="Ustawienia i narzędzia">
+    <div class="max-w-4xl mx-auto bg-amber-50 border-2 border-amber-600/70 rounded-2xl shadow-2xl p-4 sm:p-6 my-4 text-stone-900">
+      <!-- Nagłówek ustawień z wyraźnym przyciskiem Pasek -->
+      <div class="flex flex-wrap items-center gap-2 justify-between pb-3 mb-4 border-b border-amber-300">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h2 class="text-lg sm:text-xl font-extrabold text-amber-950">Ustawienia i narzędzia</h2>
+          <button id="openPayslipBtn" type="button"
+            class="h-10 px-4 rounded-xl bg-forest hover:bg-forestDark active:scale-95 text-white font-bold text-sm shadow transition flex items-center gap-1.5">
+            <span>📄</span><span>Pasek płacowy</span>
+          </button>
+        </div>
+        <button id="closeSettingsBtn" type="button"
+          class="h-10 px-3.5 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-sm transition">
+          Zamknij ✕
+        </button>
+      </div>
+
+      <!-- Karta 1: Szybka edycja zakresu dat -->
+      <section class="bg-white border border-amber-300 rounded-xl p-4 mb-4 shadow-sm">
+        <h3 class="text-base font-extrabold text-amber-950 mb-3">1. Szybka edycja zakresu dat</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div>
+            <label for="rangeFrom" class="block text-xs font-bold text-stone-700 mb-1">Od daty</label>
+            <input id="rangeFrom" type="date" class="w-full h-11 px-3 border border-stone-300 rounded-xl bg-white text-sm">
+          </div>
+          <div>
+            <label for="rangeTo" class="block text-xs font-bold text-stone-700 mb-1">Do daty</label>
+            <input id="rangeTo" type="date" class="w-full h-11 px-3 border border-stone-300 rounded-xl bg-white text-sm">
+          </div>
+          <div>
+            <label for="rangeCode" class="block text-xs font-bold text-stone-700 mb-1">Kod zmiany</label>
+            <select id="rangeCode" class="w-full h-11 px-2 border border-stone-300 rounded-xl bg-white text-sm"></select>
+          </div>
+          <button id="rangeApplyBtn" type="button"
+            class="h-11 px-4 rounded-xl bg-forest hover:bg-forestDark text-white font-bold text-sm transition">
+            Ustaw dla zakresu
+          </button>
+        </div>
+      </section>
+
+      <!-- Karta 2: Przesunięcie cyklu od daty (np. zmiana HR po świętach) -->
+      <section class="bg-white border border-amber-300 rounded-xl p-4 mb-4 shadow-sm">
+        <h3 class="text-base font-extrabold text-amber-950 mb-1">2. Przesunięcie cyklu od daty (np. zmiana HR)</h3>
+        <p class="text-xs text-stone-600 mb-3">
+          Użyj, gdy HR potraktuje święto jako zwykłe <b>W</b> zamiast pauzować cykl, albo przesunie cały układ zmian od konkretnego dnia.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end mb-3">
+          <div>
+            <label for="anchorDateInput" class="block text-xs font-bold text-stone-700 mb-1">Od daty</label>
+            <input id="anchorDateInput" type="date" class="w-full h-11 px-3 border border-stone-300 rounded-xl bg-white text-sm">
+          </div>
+          <div class="sm:col-span-2">
+            <label for="anchorPosSelect" class="block text-xs font-bold text-stone-700 mb-1">Pozycja cyklu w wybranym dniu</label>
+            <select id="anchorPosSelect" class="w-full h-11 px-2 border border-stone-300 rounded-xl bg-white text-sm">
+              <option value="0">A (1. zmiana dzienna → potem A, W, B, B, W, W, W)</option>
+              <option value="1">A (2. zmiana dzienna → potem W, B, B, W, W, W)</option>
+              <option value="2">W (wolne po A → potem B, B, W, W, W)</option>
+              <option value="3">B (1. nocka → potem B, W, W, W)</option>
+              <option value="4">B (2. nocka → potem W, W, W)</option>
+              <option value="5">W (1. wolne po B → potem W, W)</option>
+              <option value="6">W (2. wolne po B → potem W)</option>
+              <option value="7">W (3. wolne po B → potem A, A)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 mb-3">
+          <button id="addAnchorBtn" type="button"
+            class="h-10 px-4 rounded-xl bg-forest hover:bg-forestDark text-white font-bold text-sm transition">
+            Ustaw nowy punkt cyklu
+          </button>
+          <button id="shiftMinusBtn" type="button"
+            class="h-10 px-3 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-sm transition">
+            ⏪ Cofnij cykl o 1 dzień
+          </button>
+          <button id="shiftPlusBtn" type="button"
+            class="h-10 px-3 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-sm transition">
+            ⏩ Przesuń cykl o +1 dzień
+          </button>
+        </div>
+        <div id="anchorList" class="space-y-1.5 text-xs"></div>
+      </section>
+
+      <!-- Karta 3: Regeneracja grafiku -->
+      <section class="bg-white border border-amber-300 rounded-xl p-4 mb-4 shadow-sm">
+        <h3 class="text-base font-extrabold text-amber-950 mb-1">3. Regeneracja grafiku</h3>
+        <p class="text-xs text-stone-600 mb-3">
+          Usuwa ręczne nadpisania zmian od wybranej daty wzwyż, przywracając automatyczny cykl ze świętami. <b>Komentarze zawsze zostają nietknięte.</b>
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div>
+            <label for="regenFrom" class="block text-xs font-bold text-stone-700 mb-1">Regeneruj od daty</label>
+            <input id="regenFrom" type="date" class="w-full h-11 px-3 border border-stone-300 rounded-xl bg-white text-sm">
+          </div>
+          <label class="flex items-center gap-2 text-xs font-semibold text-stone-700 h-11 px-2 cursor-pointer">
+            <input id="regenClearAnchors" type="checkbox" class="w-4 h-4 accent-forest">
+            <span>Usuń też przesunięcia cyklu od tej daty</span>
+          </label>
+          <button id="regenBtn" type="button"
+            class="h-11 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm transition">
+            Regeneruj grafik
+          </button>
+        </div>
+      </section>
+
+      <!-- Karta 4: Eksport / Import kopii zapasowej JSON -->
+      <section class="bg-white border border-amber-300 rounded-xl p-4 mb-4 shadow-sm">
+        <h3 class="text-base font-extrabold text-amber-950 mb-1">4. Kopia zapasowa danych (JSON)</h3>
+        <p class="text-xs text-stone-600 mb-3">
+          Eksportuje grafik, przesunięcia cyklu, komentarze, ustawienia płacy i urlopów. Obsługuje także import ze starej wersji aplikacji (automatycznie zamienia <b>S</b> na <b>Ś</b>).
+        </p>
+        <div class="flex flex-wrap gap-3 items-center">
+          <button id="exportBtn" type="button"
+            class="h-11 px-4 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-sm transition">
+            ⬇ Pobierz kopię JSON
+          </button>
+          <label class="h-11 px-4 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-900 font-bold text-sm transition flex items-center cursor-pointer">
+            <span>⬆ Wczytaj kopię JSON</span>
+            <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+          </label>
+        </div>
+      </section>
+
+      <!-- Karta 5: Ustawienia płacy, składek, urlopów i okresu rozliczeniowego -->
+      <section class="bg-white border border-amber-300 rounded-xl p-4 mb-4 shadow-sm">
+        <h3 class="text-base font-extrabold text-amber-950 mb-3">5. Ustawienia płacy, urlopu i okresu rozliczeniowego</h3>
+        <div id="settingsFieldsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div class="flex flex-wrap items-center gap-3 mt-4 pt-3 border-t border-amber-200">
+          <button id="saveSettingsBtn" type="button"
+            class="h-11 px-5 rounded-xl bg-forest hover:bg-forestDark text-white font-bold text-sm shadow transition">
+            Zapisz ustawienia
+          </button>
+          <span id="settingsStatusMsg" class="text-xs font-semibold text-forest"></span>
+        </div>
+      </section>
+
+      <!-- Karta 6: Zmiana własnego PIN-u (Firebase Auth) -->
+      <section id="ownerPinSection" class="bg-white border border-amber-300 rounded-xl p-4 shadow-sm">
+        <h3 class="text-base font-extrabold text-amber-950 mb-1">6. Bezpieczeństwo — zmiana Twojego PIN-u</h3>
+        <p class="text-xs text-stone-600 mb-3">
+          W darmowym planie Firebase (Wariant A) Twój PIN zmienisz bezpośrednio tutaj. Żona Ania zmienia swój PIN po zalogowaniu na swoim koncie (ikona 🔐 w górnym pasku) lub możesz go zresetować w konsoli Firebase.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div>
+            <label for="ownerOldPin" class="block text-xs font-bold text-stone-700 mb-1">Obecny PIN</label>
+            <input id="ownerOldPin" type="password" inputmode="numeric" autocomplete="off"
+              class="w-full h-11 px-3 border border-stone-300 rounded-xl bg-white text-sm">
+          </div>
+          <div>
+            <label for="ownerNewPin" class="block text-xs font-bold text-stone-700 mb-1">Nowy PIN (min. 6 znaków/cyfr)</label>
+            <input id="ownerNewPin" type="password" inputmode="numeric" autocomplete="off"
+              class="w-full h-11 px-3 border border-stone-300 rounded-xl bg-white text-sm">
+          </div>
+          <button id="saveOwnerPinBtn" type="button"
+            class="h-11 px-4 rounded-xl bg-ochre hover:opacity-90 text-white font-bold text-sm transition">
+            Zmień mój PIN
+          </button>
+        </div>
+        <p id="ownerPinMsg" class="hidden text-xs rounded-lg px-3 py-2 mt-2 font-medium"></p>
+      </section>
+    </div>
+  </div>
+
+  <!-- Okno Paska płacowego i Podsumowania miesiąca (WYŁĄCZNIE dla właściciela) -->
+  <div id="payslipModal" class="hidden fixed inset-0 z-50 bg-stone-900/65 backdrop-blur-[2px] overflow-y-auto p-2 sm:p-5" role="dialog" aria-modal="true" aria-label="Podsumowanie miesiąca i pasek płacowy">
+    <div id="payslipDialog" class="max-w-4xl mx-auto bg-white border border-sandLine rounded-2xl shadow-2xl p-4 sm:p-6 my-4 text-ink">
+      <!-- Nagłówek z szybką nawigacją po miesiącach -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-sandLine">
+        <div class="flex items-center gap-2">
+          <button id="payPrevMonthBtn" type="button" aria-label="Poprzedni miesiąc"
+            class="no-print w-9 h-9 rounded-lg bg-stone-100 hover:bg-stone-200 font-bold transition">◀</button>
+          <h2 id="payslipTitle" class="text-base sm:text-xl font-extrabold text-forest">Pasek płacowy</h2>
+          <button id="payNextMonthBtn" type="button" aria-label="Następny miesiąc"
+            class="no-print w-9 h-9 rounded-lg bg-stone-100 hover:bg-stone-200 font-bold transition">▶</button>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button id="printPayslipBtn" type="button"
+            class="h-9 px-3 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold text-sm transition">
+            🖨 Drukuj
+          </button>
+          <button id="closePayslipBtn" type="button"
+            class="h-9 px-3 rounded-lg bg-stone-800 hover:bg-stone-900 text-white font-semibold text-sm transition">
+            Zamknij ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI podsumowania miesiąca -->
+      <div id="monthKpis" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-4"></div>
+
+      <!-- Rozliczenie kwartalne nadgodzin -->
+      <div id="quarterBox" class="bg-stone-50 border border-sandLine rounded-xl p-3 sm:p-4 mb-4"></div>
+
+      <!-- Składniki zmienne konkretnego miesiąca -->
+      <section class="no-print bg-amber-50 border border-amber-300 rounded-xl p-3 sm:p-4 mb-4">
+        <h3 class="text-sm font-extrabold text-amber-950 mb-2.5">Zmienne składniki wybranego miesiąca</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <label for="msBonus" class="block text-xs font-bold text-stone-700 mb-1">Premia produkcyjna (zł)</label>
+            <input id="msBonus" type="number" step="0.01" class="w-full h-10 px-3 border border-amber-300 rounded-lg bg-white text-sm">
+          </div>
+          <div>
+            <label for="msPpi" class="block text-xs font-bold text-stone-700 mb-1">Nagroda PPI (zł)</label>
+            <input id="msPpi" type="number" step="0.01" class="w-full h-10 px-3 border border-amber-300 rounded-lg bg-white text-sm">
+          </div>
+          <div>
+            <label for="msOtExtra" class="block text-xs font-bold text-stone-700 mb-1">Dodatkowe nadgodziny ręczne (h)</label>
+            <input id="msOtExtra" type="number" step="0.5" class="w-full h-10 px-3 border border-amber-300 rounded-lg bg-white text-sm">
+          </div>
+          <div>
+            <label for="msBenefitCard" class="block text-xs font-bold text-stone-700 mb-1">
+              Karta przedpłacona / Benefit (zł)
+              <span class="font-normal text-stone-500">info</span>
+            </label>
+            <div class="flex gap-1.5">
+              <input id="msBenefitCard" type="number" step="0.01" class="w-full h-10 px-2.5 border border-amber-300 rounded-lg bg-white text-sm">
+              <button type="button" data-quick-card="0" class="px-2 h-10 rounded-lg bg-amber-200 hover:bg-amber-300 text-xs font-bold">0</button>
+              <button type="button" data-quick-card="200" class="px-2 h-10 rounded-lg bg-amber-200 hover:bg-amber-300 text-xs font-bold">200</button>
+              <button type="button" data-quick-card="400" class="px-2 h-10 rounded-lg bg-amber-200 hover:bg-amber-300 text-xs font-bold">400</button>
+            </div>
+          </div>
+          <div>
+            <label for="msBenefitTax" class="block text-xs font-bold text-stone-700 mb-1">
+              Opodatkowana część Benefitu / ZFŚS (zł)
+            </label>
+            <div class="flex gap-1.5">
+              <input id="msBenefitTax" type="number" step="0.01" class="w-full h-10 px-2.5 border border-amber-300 rounded-lg bg-white text-sm">
+              <button type="button" data-quick-tax="0" class="px-2 h-10 rounded-lg bg-amber-200 hover:bg-amber-300 text-xs font-bold">0</button>
+              <button type="button" data-quick-tax="200" class="px-2 h-10 rounded-lg bg-amber-200 hover:bg-amber-300 text-xs font-bold">200</button>
+              <button type="button" data-quick-tax="400" class="px-2 h-10 rounded-lg bg-amber-200 hover:bg-amber-300 text-xs font-bold">400</button>
+            </div>
+          </div>
+          <div>
+            <label for="msSick" class="block text-xs font-bold text-stone-700 mb-1">Zasiłek chorobowy ZUS (zł)</label>
+            <input id="msSick" type="number" step="0.01" class="w-full h-10 px-3 border border-amber-300 rounded-lg bg-white text-sm">
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-end gap-3">
+            <div class="flex-1 min-w-[200px]">
+              <label for="msBaseCorr" class="block text-xs font-bold text-stone-700 mb-1">Korekta płacy zasadniczej (zł, np. -8600 za cały miesiąc L4)</label>
+              <input id="msBaseCorr" type="number" step="0.01" class="w-full h-10 px-3 border border-amber-300 rounded-lg bg-white text-sm">
+            </div>
+            <button id="saveMonthBtn" type="button"
+              class="h-10 px-5 rounded-lg bg-forest hover:bg-forestDark text-white font-bold text-sm shadow transition">
+              Zapisz dane miesiąca
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabela paska płacowego (wzór Teta / Unit4) -->
+      <div id="payslipTableWrap" class="mb-5"></div>
+
+      <!-- Urlop wypoczynkowy (h, 8h, 12h) oraz opieka 188 -->
+      <div id="vacationBox" class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 sm:p-4"></div>
+    </div>
+  </div>
+
+  <!-- Własny modal potwierdzenia (zamiast confirm()) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-stone-900/60 flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">
+    <div class="bg-white border border-sandLine rounded-2xl shadow-2xl max-w-sm w-full p-5">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-ink mb-2">Potwierdzenie</h3>
+      <p id="confirmMessage" class="text-sm text-stone-600 mb-4 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button"
+          class="h-10 px-4 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-semibold text-sm transition">
+          Anuluj
+        </button>
+        <button id="confirmOkBtn" type="button"
+          class="h-10 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm transition">
+          Potwierdź
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Powiadomienia Toast (zamiast alert()) -->
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 pointer-events-none max-w-[92vw] no-print"></div>
+
+  <!-- Logika aplikacji z Firebase v11 (Wariant A: osobne strefy bezpieczeństwa) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      setPersistence,
+      browserSessionPersistence,
+      EmailAuthProvider,
+      reauthenticateWithCredential,
+      updatePassword
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* =========================================================================
+       1. KONFIGURACJA NOWEGO PROJEKTU FIREBASE (URUCHAMIANIE RÓWNOLEGŁE)
+       Zamień wartości placeholderów poniżej na dane z NOWEGO projektu Firebase
+       (np. harmonogram-zmian-v2), całkowicie osobnego od starego projektu.
+       UWAGA: ZERO PIN-ów i ZERO prawdziwych adresów e-mail w kodzie!
+       ========================================================================= */
+    const FIREBASE_CONFIG_V2 = {
+      apiKey: "AIzaSyB0Y7fGJoIJFYq079hnOCb84dPChL1ocE8",
+      authDomain: "harmonogram-zmian-v2.firebaseapp.com",
+      projectId: "harmonogram-zmian-v2",
+      storageBucket: "harmonogram-zmian-v2.firebasestorage.app",
+      messagingSenderId: "1009019490088",
+      appId: "1:1009019490088:web:b9ba696ad00c01fe1a8a1d"
+    };
+
+    /* Wewnętrzne identyfikatory kont Firebase Auth (nie muszą istnieć jako skrzynki pocztowe).
+       Tworzysz dokładnie takie same 2 konta w konsoli Firebase -> Authentication -> Users. */
+    const AUTH_ACCOUNTS = {
+      owner: "wlasciciel@harmonogram.local",
+      wife:  "partner@harmonogram.local"
+    };
+
+    /* Osobne dokumenty Firestore (Wariant A — prawdziwa separacja uprawnień po stronie serwera):
+       - publiczny grafik: odczyt dla każdego, zapis tylko dla właściciela
+       - flagi chmurek:    odczyt dla każdego, zapis dla właściciela lub partnera (zero treści!)
+       - komentarze:       odczyt i zapis tylko po zalogowaniu (właściciel lub partner)
+       - prywatne finanse: odczyt i zapis wyłącznie dla właściciela */
+    const DOC_PATHS = {
+      publicSchedule: ["harmonogram_public", "grafik"],
+      publicFlags:    ["harmonogram_public", "flagi"],
+      notes:          ["harmonogram_notes",  "wpisy"],
+      privateData:    ["harmonogram_private", "dane"]
+    };
+
+    const IS_FB_CONFIGURED = Boolean(
+      FIREBASE_CONFIG_V2.apiKey &&
+      !FIREBASE_CONFIG_V2.apiKey.includes("WKLEJ_") &&
+      FIREBASE_CONFIG_V2.projectId &&
+      FIREBASE_CONFIG_V2.appId &&
+      !FIREBASE_CONFIG_V2.appId.includes("WKLEJ_")
+    );
+
+    /* =========================================================================
+       2. STAŁE GRAFIKU, KODÓW ZMIAN I DOMYŚLNYCH USTAWIEŃ FINANSOWYCH
+       ========================================================================= */
+    const CODES = ["A", "B", "W", "U", "UP", "Ś", "CH", "188", "A+", "B+", "A10", "B10", "A8", "B8"];
+
+    const CODE_META = {
+      "A":   { label: "A – zmiana dzienna 6:00–18:00",        short: "zmiana dzienna 6–18",              cls: "c-A",     worked: 12, night: 0, extra: false },
+      "B":   { label: "B – zmiana nocna 18:00–6:00",          short: "zmiana nocna 18–6 (8 h noc)",      cls: "c-B",     worked: 12, night: 8, extra: false },
+      "W":   { label: "W – dzień wolny",                      short: "dzień wolny",                      cls: "c-W",     worked: 0,  night: 0, extra: false },
+      "U":   { label: "U – urlop wypoczynkowy (12 h)",        short: "urlop wypoczynkowy (-12 h)",       cls: "c-U",     worked: 0,  night: 0, extra: false },
+      "UP":  { label: "UP – urlop planowany (nie odjęty)",    short: "urlop planowany (nie odejmuje)",   cls: "c-UP",    worked: 0,  night: 0, extra: false },
+      "Ś":   { label: "Ś – święto państwowe",                 short: "święto państwowe",                 cls: "c-S",     worked: 0,  night: 0, extra: false },
+      "CH":  { label: "CH – choroba / zwolnienie L4",         short: "choroba (L4)",                     cls: "c-CH",    worked: 0,  night: 0, extra: false },
+      "188": { label: "188 – opieka nad dzieckiem (12 h)",    short: "opieka nad dzieckiem (-12 h)",     cls: "c-188",   worked: 0,  night: 0, extra: false },
+      "A+":  { label: "A+ – dodatkowa dzienna (nadgodziny)",  short: "dodatkowa dzienna 12 h (nadg.)",   cls: "c-extra", worked: 12, night: 0, extra: true },
+      "B+":  { label: "B+ – dodatkowa nocna (nadgodziny)",    short: "dodatkowa nocna 12 h (nadg.)",     cls: "c-extra", worked: 12, night: 8, extra: true },
+      "A10": { label: "A10 – dzienna 10 h (-2 h z nadg.)",    short: "dzienna 10 h (-2 h z nadg.)",      cls: "c-short", worked: 10, night: 0, extra: false },
+      "B10": { label: "B10 – nocna 10 h (18–4, 6 h noc)",     short: "nocna 10 h (6 h noc, -2 h)",       cls: "c-short", worked: 10, night: 6, extra: false },
+      "A8":  { label: "A8 – dzienna 8 h (-4 h z nadg.)",      short: "dzienna 8 h (-4 h z nadg.)",       cls: "c-short", worked: 8,  night: 0, extra: false },
+      "B8":  { label: "B8 – nocna 8 h (18–2, 4 h noc)",       short: "nocna 8 h (4 h noc, -4 h)",        cls: "c-short", worked: 8,  night: 4, extra: false }
+    };
+
+    const CYCLE = ["A", "A", "W", "B", "B", "W", "W", "W"];
+    const DEFAULT_ANCHOR = { date: "2026-12-14", index: 0, note: "Kotwica bazowa" };
+
+    const MONTH_NAMES = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
+    const MONTH_SHORT = ["Sty", "Lut", "Mar", "Kwi", "Maj", "Cze", "Lip", "Sie", "Wrz", "Paź", "Lis", "Gru"];
+    const DOW_SHORT = ["nd", "pn", "wt", "śr", "cz", "pt", "sb"];
+    const DOW_MON_FIRST = ["pon", "wt", "śr", "czw", "pt", "sob", "niedz"];
+
+    /* Domyślne wartości finansowe i urlopowe (bez danych osobowych, bez PIN-ów!) */
+    const DEFAULT_SETTINGS = {
+      baseSalary: 8600,
+      bonusDefault: 500,
+      ppiDefault: 0,
+      benefitDefault: 0,
+      overtimeMode: "auto",        // "auto" = stawka zasadnicza / nominał danego miesiąca (jak w Teta)
+      overtimeRateFixed: 50,       // używane tylko gdy overtimeMode === "fixed"
+      minWage2026: 4806,
+      minWage2027: 4950,
+      minWageDefault: 4950,        // stawka dla 2028+ (edytowalna w przyszłości)
+      medical: 48.50,
+      medicalFamily: 155,
+      employerMedical: 24.50,      // przychód do podstawy ZUS i podatku (świadczenie pracodawcy)
+      employerUnum: 62.39,         // przychód do podstawy ZUS i podatku (ubezpieczenie grupowe)
+      ppkEmployee: 2,
+      ppkEmployer: 1.5,
+      costs: 250,
+      taxRelief: 300,
+      taxRate: 12,
+      periodStartMonth: 11,        // okresy 3-miesięczne: XI-XII-I, II-III-IV, V-VI-VII, VIII-IX-X
+      vacationStartHours: 208,     // baza 01.12.2026 = 26 dni po 8h = 208h
+      vacationStartDate: "2026-12-01",
+      annualVacationDays: 26,      // +26 dni po 8h każdego 1 stycznia od 2027
+      vacationHoursPerDay: 12,     // dzień U = 12h
+      care188AnnualHours: 24,      // 2 × 12h rocznie
+      care188UsedBeforeAnchor: 12  // 1 dzień wykorzystany przed 01.12.2026 (drugi w XII wpiszesz w grafik)
+    };
+
+    const SETTING_FIELDS = [
+      ["baseSalary", "Płaca zasadnicza (zł)", "number"],
+      ["bonusDefault", "Premia domyślna (zł)", "number"],
+      ["ppiDefault", "Nagroda PPI domyślna (zł)", "number"],
+      ["benefitDefault", "Karta Benefit domyślna (zł)", "number"],
+      ["overtimeMode", "Liczenie stawki nadgodzin", "select", [
+        ["auto", "Automatycznie z nominału miesiąca (Teta)"],
+        ["fixed", "Stała kwota ręczna za 1 h"]
+      ]],
+      ["overtimeRateFixed", "Stała stawka nadgodzin (gdy ręczna, zł/h)", "number"],
+      ["minWage2026", "Płaca minimalna 2026 (zł)", "number"],
+      ["minWage2027", "Płaca minimalna 2027 (zł)", "number"],
+      ["minWageDefault", "Płaca minimalna 2028+ (zł)", "number"],
+      ["medical", "Potrącenie: opieka medyczna (zł)", "number"],
+      ["medicalFamily", "Potrącenie: opieka rodzinna (zł)", "number"],
+      ["employerMedical", "Świadczenie: opieka medyczna pracod. (zł)", "number"],
+      ["employerUnum", "Świadczenie: ubezp. UNUM (zł)", "number"],
+      ["ppkEmployee", "PPK pracownik (%)", "number"],
+      ["ppkEmployer", "PPK pracodawca (%)", "number"],
+      ["costs", "Koszty uzyskania przychodu (zł)", "number"],
+      ["taxRelief", "Ulga podatkowa PIT-2 (zł)", "number"],
+      ["taxRate", "Stawka podatku (%)", "number"],
+      ["periodStartMonth", "Miesiąc startu kwartału rozliczeń (1–12)", "number"],
+      ["vacationStartHours", "Saldo urlopu startowe (h)", "number"],
+      ["vacationStartDate", "Data salda startowego (włącznie)", "date"],
+      ["annualVacationDays", "Urlop roczny od 1 stycznia (dni po 8 h)", "number"],
+      ["vacationHoursPerDay", "Godziny odejmowane za dzień U", "number"],
+      ["care188AnnualHours", "Limit opieki 188 rocznie (h)", "number"],
+      ["care188UsedBeforeAnchor", "Opieka 188 zużyta w 2026 przed 01.12 (h)", "number"]
+    ];
+
+    /* =========================================================================
+       3. STAN APLIKACJI (WYŁĄCZNIE W PAMIĘCI + FIRESTORE — ZERO localStorage!)
+       ========================================================================= */
+    const now = new Date();
+    const state = {
+      overrides: {},               // public: { "YYYY-MM-DD": "U" }
+      shiftAnchors: [DEFAULT_ANCHOR], // public: posortowane punkty startowe cyklu (dla korekt HR)
+      commentFlags: {},            // public: { "YYYY-MM-DD": true } — wyłącznie znaczniki chmurki
+      comments: {},                // notes (auth): { "YYYY-MM-DD": "weź urlop" }
+      settings: { ...DEFAULT_SETTINGS }, // private (owner)
+      monthSettings: {}            // private (owner): { "YYYY-MM": { bonus, ppi, ... } }
+    };
+
+    let currentRole = null;        // null | "owner" | "wife"
+    let viewYear = now.getFullYear();
+    let viewMonth = now.getMonth() + 1;
+    let viewMode = "year";         // "year" | "month"
+    let selectedDate = null;
+    let payslipUnlocked = false;
+    let confirmResolver = null;
+
+    // Uchwyty Firebase
+    let fbApp = null, fbAuth = null, fbDb = null, fbUser = null;
+    const unsubs = { public: null, flags: null, notes: null, priv: null };
+
+    /* =========================================================================
+       4. POMOCNIKI DAT I ŚWIĄT PAŃSTWOWYCH W POLSCE (DOWOLNY ROK)
+       ========================================================================= */
+    const pad = (n) => (n < 10 ? "0" : "") + n;
+    const iso = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+    const todayISO = () => iso(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    const daysInMonth = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const dayOfWeek = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0=nd..6=sb
+    const utcMs = (ds) => {
+      const [y, m, d] = ds.split("-").map(Number);
+      return Date.UTC(y, m - 1, d);
+    };
+    const addDaysISO = (ds, delta) => {
+      const dt = new Date(utcMs(ds) + delta * 86400000);
+      return iso(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+    };
+    const addMonths = (y, m, delta) => {
+      const total = y * 12 + (m - 1) + delta;
+      return { y: Math.floor(total / 12), m: ((total % 12) + 12) % 12 + 1 };
+    };
+    const diffDaysISO = (fromDs, toDs) => Math.round((utcMs(toDs) - utcMs(fromDs)) / 86400000);
+
+    // Algorytm Meeusa/Jonesa/Butchera dla daty Wielkanocy (działa setki lat w przód)
+    function easterSundayISO(y) {
+      const a = y % 19;
+      const b = Math.floor(y / 100);
+      const c = y % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return iso(y, month, day);
+    }
+
+    const holidayCache = new Map();
+    function holidaysOfYear(y) {
+      if (holidayCache.has(y)) return holidayCache.get(y);
+      const set = new Set();
+      const fixed = [[1,1],[1,6],[5,1],[5,3],[8,15],[11,1],[11,11],[12,25],[12,26]];
+      if (y >= 2025) fixed.push([12,24]); // Wigilia ustawowo wolna od 2025 r.
+      fixed.forEach(([m, d]) => set.add(iso(y, m, d)));
+      const easter = easterSundayISO(y);
+      set.add(easter);
+      set.add(addDaysISO(easter, 1));   // Poniedziałek Wielkanocny
+      set.add(addDaysISO(easter, 49));  // Zielone Świątki
+      set.add(addDaysISO(easter, 60));  // Boże Ciało
+      holidayCache.set(y, set);
+      return set;
+    }
+
+    function isHoliday(ds) {
+      const y = Number(ds.slice(0, 4));
+      return holidaysOfYear(y).has(ds);
+    }
+
+    const nonHolYearCache = new Map();
+    function nonHolidayCountInYear(y) {
+      if (nonHolYearCache.has(y)) return nonHolYearCache.get(y);
+      const isLeap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+      const total = isLeap ? 366 : 365;
+      const count = total - holidaysOfYear(y).size;
+      nonHolYearCache.set(y, count);
+      return count;
+    }
+
+    // Szybkie zliczanie dni nieświątecznych [startDs, endDs) — bezpieczne nawet na 30+ lat!
+    function countNonHolidaysRange(startDs, endDs) {
+      if (startDs === endDs) return 0;
+      const sy = Number(startDs.slice(0, 4));
+      const ey = Number(endDs.slice(0, 4));
+      if (sy === ey) {
+        let cnt = 0;
+        let cur = startDs;
+        while (cur < endDs) {
+          if (!isHoliday(cur)) cnt++;
+          cur = addDaysISO(cur, 1);
+        }
+        return cnt;
+      }
+      let cnt = 0;
+      // Reszta roku początkowego
+      let cur = startDs;
+      const endOfStartYear = `${sy + 1}-01-01`;
+      while (cur < endOfStartYear) {
+        if (!isHoliday(cur)) cnt++;
+        cur = addDaysISO(cur, 1);
+      }
+      // Pełne lata pośrednie
+      for (let yr = sy + 1; yr < ey; yr++) {
+        cnt += nonHolidayCountInYear(yr);
+      }
+      // Początek roku końcowego
+      cur = `${ey}-01-01`;
+      while (cur < endDs) {
+        if (!isHoliday(cur)) cnt++;
+        cur = addDaysISO(cur, 1);
+      }
+      return cnt;
+    }
+
+    /* =========================================================================
+       5. LOGIKA CYKLU 8-DNIOWEGO, KOTWIC HR I KODÓW ZMIAN
+       ========================================================================= */
+    function getSortedAnchors() {
+      const list = Array.isArray(state.shiftAnchors) && state.shiftAnchors.length
+        ? state.shiftAnchors
+        : [DEFAULT_ANCHOR];
+      return [...list].sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function pickAnchorFor(ds) {
+      const anchors = getSortedAnchors();
+      let chosen = anchors[0];
+      for (const a of anchors) {
+        if (a.date <= ds) chosen = a;
+        else break;
+      }
+      return chosen;
+    }
+
+    // Pozycja 0..7 w cyklu z pominięciem świąt państwowych (bez maski L4 z XI 2026)
+    function cycleIndexOf(ds) {
+      const anchor = pickAnchorFor(ds);
+      const baseIdx = Number(anchor.index) || 0;
+      if (ds === anchor.date) return ((baseIdx % 8) + 8) % 8;
+      if (ds > anchor.date) {
+        const steps = countNonHolidaysRange(anchor.date, ds);
+        return ((baseIdx + steps) % 8 + 8) % 8;
+      }
+      const stepsBack = countNonHolidaysRange(ds, anchor.date);
+      return ((baseIdx - stepsBack) % 8 + 8) % 8;
+    }
+
+    // Czysty kod z harmonogramu (wykorzystywany także do rozliczania CH/U/188 w nadgodzinach)
+    function underlyingCycleCode(ds) {
+      if (isHoliday(ds)) return "Ś";
+      return CYCLE[cycleIndexOf(ds)];
+    }
+
+    function baseCode(ds) {
+      // Cały listopad 2026 był na zwolnieniu lekarskim
+      if (ds.slice(0, 7) === "2026-11") return "CH";
+      return underlyingCycleCode(ds);
+    }
+
+    function codeOf(ds) {
+      return Object.prototype.hasOwnProperty.call(state.overrides, ds)
+        ? state.overrides[ds]
+        : baseCode(ds);
+    }
+
+    function normalizeCode(code) {
+      if (code === "S") return "Ś"; // migracja ze starej wersji JSON
+      return CODE_META[code] ? code : "W";
+    }
+
+    function codeCls(code) {
+      return (CODE_META[code] && CODE_META[code].cls) || "c-W";
+    }
+
+    function workedHoursOf(code) {
+      return (CODE_META[code] && CODE_META[code].worked) || 0;
+    }
+
+    function nightHoursOf(code) {
+      return (CODE_META[code] && CODE_META[code].night) || 0;
+    }
+
+    function isExtraShift(code) {
+      return Boolean(CODE_META[code] && CODE_META[code].extra);
+    }
+
+    function underlyingShiftHours(ds) {
+      const uc = underlyingCycleCode(ds);
+      return (uc === "A" || uc === "B") ? 12 : 0;
+    }
+
+    // Godziny zaliczane do harmonogramu przy rozliczaniu nadgodzin kwartalnych (bez A+/B+)
+    // U, 188, CH i UP traktowane jak obecność na zaplanowanej zmianie; A10/B10/A8/B8 odejmują brakujące godziny!
+    function creditedScheduleHours(ds) {
+      const c = codeOf(ds);
+      if (c === "A+" || c === "B+") return 0; // nadgodziny dodatkowe rozliczane osobno regułą 4h/8h/12h
+      if (c === "A" || c === "B") return 12;
+      if (c === "A10" || c === "B10") return 10;
+      if (c === "A8" || c === "B8") return 8;
+      if (c === "CH" || c === "U" || c === "188" || c === "UP") return underlyingShiftHours(ds);
+      return 0;
+    }
+
+    /* =========================================================================
+       6. OBLICZENIA NOMINAŁU, NADGODZIN KWARTALNYCH, URLOPU I PASKA TETA
+       ========================================================================= */
+    const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
+    const fmtMoney = (v) => `${v.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, " ")} zł`;
+    const fmtNum = (v, dec = 2) => v.toFixed(dec).replace(".", ",");
+    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+
+    function nominalHours(y, m) {
+      const dim = daysInMonth(y, m);
+      let workDays = 0;
+      for (let d = 1; d <= dim; d++) {
+        const dow = dayOfWeek(y, m, d);
+        if (dow >= 1 && dow <= 5 && !isHoliday(iso(y, m, d))) workDays++;
+      }
+      return workDays * 8;
+    }
+
+    function minWageForYear(y) {
+      const s = state.settings;
+      if (y === 2026) return Number(s.minWage2026) || 4806;
+      if (y === 2027) return Number(s.minWage2027) || 4950;
+      if (y < 2026) return 4666;
+      return Number(s.minWageDefault) || 4950;
+    }
+
+    function hourlyBaseRate(y, m) {
+      const s = state.settings;
+      if (s.overtimeMode === "fixed") return round2(Number(s.overtimeRateFixed) || 0);
+      const nom = nominalHours(y, m);
+      return nom > 0 ? round2((Number(s.baseSalary) || 0) / nom) : 0;
+    }
+
+    function monthKey(y, m) { return `${y}-${pad(m)}`; }
+    function monthSettingsOf(y, m) { return state.monthSettings[monthKey(y, m)] || {}; }
+
+    function monthStats(y, m) {
+      const dim = daysInMonth(y, m);
+      let workH = 0, nightH = 0, extraShifts = 0, creditedH = 0, shortfallH = 0;
+      const counts = {};
+      for (let d = 1; d <= dim; d++) {
+        const ds = iso(y, m, d);
+        const c = codeOf(ds);
+        counts[c] = (counts[c] || 0) + 1;
+        workH += workedHoursOf(c);
+        nightH += nightHoursOf(c);
+        if (isExtraShift(c)) extraShifts++;
+        creditedH += creditedScheduleHours(ds);
+        if (c === "A10" || c === "B10") shortfallH += 2;
+        if (c === "A8" || c === "B8") shortfallH += 4;
+      }
+      const nomH = nominalHours(y, m);
+      return { y, m, dim, workH, nightH, extraShifts, creditedH, shortfallH, nomH, counts };
+    }
+
+    /* Rozliczanie 3-miesięcznego okresu nadgodzin (domyślnie start = listopad):
+       - M1 i M2 okresu: 4 h z każdej zmiany A+/B+ (+ ręczne h)
+       - M3 okresu: pozostałe 8 h z każdej zmiany A+/B+ z M1 (PM2) i M2 (PM1)
+                    + całe 12 h z każdej zmiany A+/B+ z M3 (BM)
+                    + różnica kwartalna grafiku (suma zaliczonych h - suma nominału)
+                    (ewentualne braki z A10/B10/A8/B8 automatycznie obniżają BM → PM1 → PM2) */
+    function quarterBreakdown(y, m) {
+      const start = Math.max(1, Math.min(12, Number(state.settings.periodStartMonth) || 11));
+      const offset = ((m - start) % 12 + 12) % 12 % 3; // 0, 1 lub 2 w kwartale
+      const m1Pos = addMonths(y, m, -offset);
+      const m2Pos = addMonths(m1Pos.y, m1Pos.m, 1);
+      const m3Pos = addMonths(m1Pos.y, m1Pos.m, 2);
+      const st1 = monthStats(m1Pos.y, m1Pos.m);
+      const st2 = monthStats(m2Pos.y, m2Pos.m);
+      const st3 = monthStats(m3Pos.y, m3Pos.m);
+      const manual = Number(monthSettingsOf(y, m).overtimeExtraHours) || 0;
+
+      const scheduleDiff = (st1.creditedH + st2.creditedH + st3.creditedH) - (st1.nomH + st2.nomH + st3.nomH);
+
+      let bmH = 0, pm1H = 0, pm2H = 0, pendingNextH = 0, rawTotalH = 0;
+      const r1 = hourlyBaseRate(m1Pos.y, m1Pos.m);
+      const r2 = hourlyBaseRate(m2Pos.y, m2Pos.m);
+      const r3 = hourlyBaseRate(m3Pos.y, m3Pos.m);
+      const curRate = hourlyBaseRate(y, m);
+
+      if (offset === 0) {
+        bmH = st1.extraShifts * 4 + manual;
+        pendingNextH = st1.extraShifts * 8;
+        rawTotalH = bmH;
+      } else if (offset === 1) {
+        bmH = st2.extraShifts * 4 + manual;
+        pendingNextH = (st1.extraShifts + st2.extraShifts) * 8;
+        rawTotalH = bmH;
+      } else {
+        // Koniec kwartału: rozliczamy nadwyżkę kwartalną z podziałem BM / PM1 / PM2
+        let bm = st3.extraShifts * 12 + scheduleDiff + manual;
+        let pm1 = st2.extraShifts * 8;
+        let pm2 = st1.extraShifts * 8;
+        rawTotalH = bm + pm1 + pm2;
+
+        // Jeśli w BM wyszedł ujemny bilans (np. wcześniejsze wyjścia A8/B8), potrącamy z PM1, potem PM2
+        if (bm < 0) {
+          pm1 += bm;
+          bm = 0;
+          if (pm1 < 0) {
+            pm2 += pm1;
+            pm1 = 0;
+            if (pm2 < 0) pm2 = 0;
+          }
+        }
+        bmH = bm; pm1H = pm1; pm2H = pm2;
+      }
+
+      const items = [];
+      if (bmH > 0) items.push({ tag: "BM", label: `${MONTH_SHORT[m-1]} ${y}`, h: bmH, rate: curRate, base: round2(bmH * curRate) });
+      if (offset === 2 && pm1H > 0) items.push({ tag: "PM1", label: `${MONTH_SHORT[m2Pos.m-1]} ${m2Pos.y}`, h: pm1H, rate: r2, base: round2(pm1H * r2) });
+      if (offset === 2 && pm2H > 0) items.push({ tag: "PM2", label: `${MONTH_SHORT[m1Pos.m-1]} ${m1Pos.y}`, h: pm2H, rate: r1, base: round2(pm2H * r1) });
+
+      const totalPayH = items.reduce((a, x) => a + x.h, 0);
+      const totalBase = round2(items.reduce((a, x) => a + x.base, 0));
+
+      return {
+        offset,
+        months: [st1, st2, st3],
+        rates: [r1, r2, r3],
+        scheduleDiff,
+        pendingNextH,
+        rawTotalH,
+        totalPayH,
+        totalBase,
+        items
+      };
+    }
+
+    // Bilans urlopu wypoczynkowego i opieki 188 na koniec wybranego miesiąca
+    function leaveBalance(y, m) {
+      const s = state.settings;
+      const asOf = iso(y, m, daysInMonth(y, m));
+      const startDate = s.vacationStartDate || "2026-12-01";
+      const startYear = Number(startDate.slice(0, 4));
+      const perDay = Number(s.vacationHoursPerDay) || 12;
+
+      let accrued = Number(s.vacationStartHours) || 0;
+      for (let yr = startYear + 1; yr <= y; yr++) {
+        if (asOf >= iso(yr, 1, 1)) {
+          accrued += (Number(s.annualVacationDays) || 26) * 8;
+        }
+      }
+
+      let used = 0, planned = 0, care188Year = 0;
+      const yearPrefix = `${y}-`;
+
+      Object.keys(state.overrides).forEach((ds) => {
+        const c = state.overrides[ds];
+        if (c === "U" && ds >= startDate && ds <= asOf) used += perDay;
+        if (c === "UP" && ds >= startDate && ds <= asOf) planned += perDay;
+        if (c === "188" && ds.startsWith(yearPrefix) && ds <= asOf) care188Year += perDay;
+      });
+
+      const carePrior = (y === 2026) ? (Number(s.care188UsedBeforeAnchor) || 0) : 0;
+      const careLimit = Number(s.care188AnnualHours) || 24;
+      const careUsedTotal = care188Year + carePrior;
+
+      return {
+        asOf,
+        hours: accrued - used,
+        used,
+        planned,
+        careUsed: careUsedTotal,
+        careLimit,
+        careLeft: Math.max(0, careLimit - careUsedTotal)
+      };
+    }
+
+    /* =========================================================================
+       7. TOAST I WŁASNY MODAL POTWIERDZENIA (BEZ alert() I confirm())
+       ========================================================================= */
+    function showToast(msg, type = "info") {
+      const box = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      const palette = {
+        ok: "bg-forest text-white border-forestDark",
+        err: "bg-red-700 text-white border-red-900",
+        warn: "bg-amber-400 text-stone-950 border-amber-600",
+        info: "bg-stone-900 text-white border-stone-700"
+      };
+      el.className = `pointer-events-auto border rounded-xl px-4 py-2.5 text-sm font-semibold shadow-xl transition-all duration-300 ${palette[type] || palette.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(8px)";
+        setTimeout(() => el.remove(), 320);
+      }, 2800);
+    }
+
+    function askConfirm(title, message, okLabel = "Potwierdź") {
+      return new Promise((resolve) => {
+        confirmResolver = resolve;
+        document.getElementById("confirmTitle").textContent = title;
+        document.getElementById("confirmMessage").textContent = message;
+        document.getElementById("confirmOkBtn").textContent = okLabel;
+        document.getElementById("confirmModal").classList.remove("hidden");
+      });
+    }
+
+    function finishConfirm(result) {
+      document.getElementById("confirmModal").classList.add("hidden");
+      if (confirmResolver) {
+        const fn = confirmResolver;
+        confirmResolver = null;
+        fn(result);
+      }
+    }
+
+    /* =========================================================================
+       8. RENDEROWANIE INTERFEJSU
+       ========================================================================= */
+    function populateDateSelectors() {
+      const mp = document.getElementById("monthPicker");
+      mp.innerHTML = MONTH_SHORT.map((name, idx) =>
+        `<option value="${idx + 1}" title="${MONTH_NAMES[idx]}">${name}</option>`
+      ).join("");
+      mp.value = String(viewMonth);
+
+      const yp = document.getElementById("yearPicker");
+      let minY = 2024;
+      let maxY = Math.max(now.getFullYear() + 15, viewYear + 5);
+      Object.keys(state.overrides).forEach((ds) => {
+        const yr = Number(ds.slice(0, 4));
+        if (yr < minY) minY = yr;
+        if (yr > maxY) maxY = yr;
+      });
+      if (viewYear < minY) minY = viewYear;
+      const opts = [];
+      for (let y = minY; y <= maxY; y++) opts.push(`<option value="${y}">${y}</option>`);
+      yp.innerHTML = opts.join("");
+      yp.value = String(viewYear);
+    }
+
+    function fillCodeSelect(el, includeAuto) {
+      const autoOpt = includeAuto ? `<option value="">— (cykl/święto)</option>` : "";
+      el.innerHTML = autoOpt + CODES.map((c) =>
+        `<option value="${c}">${esc(CODE_META[c].label)}</option>`
+      ).join("");
+    }
+
+    function renderLegend() {
+      document.getElementById("legendGrid").innerHTML = CODES.map((c) =>
+        `<div class="flex items-baseline gap-1.5"><span class="font-extrabold w-8 shrink-0 ${codeCls(c)}">${c}</span><span class="text-stone-700">${esc(CODE_META[c].short)}</span></div>`
+      ).join("");
+    }
+
+    function hasComment(ds) {
+      if (currentRole) return Boolean(state.comments[ds]);
+      return Boolean(state.commentFlags[ds]);
+    }
+
+    function renderYear() {
+      const today = todayISO();
+      let html = `<table class="year-grid"><thead><tr><th class="col-month">${viewYear}</th>`;
+      for (let d = 1; d <= 31; d++) html += `<th>${pad(d)}</th>`;
+      html += `</tr></thead><tbody>`;
+
+      for (let m = 1; m <= 12; m++) {
+        const dim = daysInMonth(viewYear, m);
+        html += `<tr><td class="col-month">${MONTH_NAMES[m - 1]}</td>`;
+        for (let d = 1; d <= 31; d++) {
+          if (d > dim) {
+            html += `<td class="day-cell is-empty"></td>`;
+            continue;
+          }
+          const ds = iso(viewYear, m, d);
+          const dow = dayOfWeek(viewYear, m, d);
+          const code = codeOf(ds);
+          const hol = isHoliday(ds);
+          const wknd = dow === 0 || dow === 6;
+          const cls = [
+            "day-cell",
+            hol ? "is-holiday" : (wknd ? "is-weekend" : ""),
+            ds === today ? "is-today" : ""
+          ].filter(Boolean).join(" ");
+
+          // Podpowiedź title na całej komórce <td>, bo .comment-dot ma pointer-events: none
+          const commentActive = hasComment(ds);
+          const cellTitle = commentActive
+            ? ` title="${currentRole ? esc(state.comments[ds] || "") : "Komentarz (widoczny po zalogowaniu)"}"`
+            : "";
+          const bubble = commentActive
+            ? `<span class="comment-dot">💬</span>`
+            : "";
+
+          html += `<td class="${cls}" data-date="${ds}"${cellTitle}>
+            <span class="dow-label">${DOW_SHORT[dow]}</span>
+            <span class="shift-code ${codeCls(code)}">${code}</span>
+            ${bubble}
+          </td>`;
+        }
+        html += `</tr>`;
+      }
+      html += `</tbody></table>`;
+      const container = document.getElementById("yearView");
+      container.innerHTML = html;
+      applyCrosshairHighlight();
+    }
+
+    function renderMonth() {
+      const dim = daysInMonth(viewYear, viewMonth);
+      const firstDow = (dayOfWeek(viewYear, viewMonth, 1) + 6) % 7; // pon = 0
+      const today = todayISO();
+
+      let html = `<div class="month-grid mb-1">` +
+        DOW_MON_FIRST.map((lbl, idx) =>
+          `<div class="text-center text-xs sm:text-sm font-bold py-1 ${idx >= 5 ? "text-red-700" : "text-stone-500"}">${lbl}</div>`
+        ).join("") +
+        `</div><div class="month-grid">`;
+
+      for (let i = 0; i < firstDow; i++) html += `<div class="month-cell is-empty"></div>`;
+
+      for (let d = 1; d <= dim; d++) {
+        const ds = iso(viewYear, viewMonth, d);
+        const dow = dayOfWeek(viewYear, viewMonth, d);
+        const code = codeOf(ds);
+        const hol = isHoliday(ds);
+        const wknd = dow === 0 || dow === 6;
+        const cls = [
+          "month-cell",
+          hol ? "is-holiday" : (wknd ? "is-weekend" : ""),
+          ds === today ? "is-today" : "",
+          ds === selectedDate ? "is-selected" : ""
+        ].filter(Boolean).join(" ");
+
+        let commentHtml = "";
+        if (hasComment(ds)) {
+          commentHtml = currentRole
+            ? `<div class="mt-auto text-[11px] leading-tight text-ochre font-medium break-words">💬 ${esc(state.comments[ds] || "")}</div>`
+            : `<div class="mt-auto text-sm leading-none">💬</div>`;
+        }
+
+        html += `<div class="${cls}" data-date="${ds}">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-extrabold ${wknd || hol ? "text-red-700" : "text-stone-700"}">${d}</span>
+            ${hol ? `<span class="text-[9px] font-bold uppercase text-red-800 hidden sm:inline">święto</span>` : ""}
+          </div>
+          <div class="text-lg sm:text-2xl font-extrabold my-0.5 leading-none ${codeCls(code)}">${code}</div>
+          ${commentHtml}
+        </div>`;
+      }
+      html += `</div>`;
+      document.getElementById("monthView").innerHTML = html;
+    }
+
+    // Podświetlenie klikniętej komórki i linii nawigujących bez zmiany tła
+    function applyCrosshairHighlight() {
+      document.querySelectorAll(".is-selected, .cross-h, .cross-v").forEach((el) => {
+        el.classList.remove("is-selected", "cross-h", "cross-v");
+      });
+      if (!selectedDate) return;
+      const cell = document.querySelector(`[data-date="${selectedDate}"]`);
+      if (!cell) return;
+      cell.classList.add("is-selected");
+
+      if (cell.tagName === "TD") {
+        const row = cell.parentNode;
+        const colIdx = cell.cellIndex;
+        // Linie poziome (góra + dół) od kolumny z nazwą miesiąca (idx=1) do klikniętej komórki
+        for (let c = 1; c < colIdx; c++) {
+          row.cells[c].classList.add("cross-h");
+        }
+        // Linie pionowe (lewo + prawo) od wiersza pod nagłówkiem dnia (rowIndex=1) do klikniętej komórki
+        const table = cell.closest("table");
+        for (let r = 1; r < row.rowIndex; r++) {
+          const target = table.rows[r].cells[colIdx];
+          if (target) target.classList.add("cross-v");
+        }
+      }
+    }
+
+    function updateTopBarLayout() {
+      const isDesktop = window.innerWidth >= 768;
+      const nav = document.getElementById("navControls");
+      const editor = document.getElementById("inlineDayEditor");
+      const desktopSlot = document.getElementById("desktopEditPlaceholder");
+
+      if (isDesktop) {
+        if (editor.parentNode !== desktopSlot) desktopSlot.appendChild(editor);
+        nav.classList.remove("hidden");
+        if (selectedDate && currentRole) {
+          editor.classList.remove("hidden");
+          editor.classList.add("flex");
+        } else {
+          editor.classList.add("hidden");
+          editor.classList.remove("flex");
+        }
+      } else {
+        const bar = nav.parentNode;
+        if (editor.parentNode !== bar) bar.appendChild(editor);
+        if (selectedDate && currentRole) {
+          nav.classList.add("hidden");
+          editor.classList.remove("hidden");
+          editor.classList.add("flex");
+        } else {
+          nav.classList.remove("hidden");
+          editor.classList.add("hidden");
+          editor.classList.remove("flex");
+        }
+      }
+    }
+
+    function renderRoleUI() {
+      const who = document.getElementById("whoBadge");
+      const isOwner = currentRole === "owner";
+      const isWife = currentRole === "wife";
+
+      who.textContent = isOwner ? "Karol" : (isWife ? "Ania" : "");
+      who.classList.toggle("hidden", !currentRole);
+
+      document.getElementById("openSettingsBtn").classList.toggle("hidden", !isOwner);
+      document.getElementById("openPartnerPinBtn").classList.toggle("hidden", !(isWife && IS_FB_CONFIGURED));
+      document.getElementById("openLoginBtn").classList.toggle("hidden", Boolean(currentRole));
+      document.getElementById("logoutBtn").classList.toggle("hidden", !currentRole);
+
+      // Elementy edytora dnia
+      const codeSel = document.getElementById("dayCodeTop");
+      const comInp = document.getElementById("dayCommentTop");
+      const saveBtn = document.getElementById("saveDayTopBtn");
+
+      if (currentRole) {
+        codeSel.classList.toggle("hidden", !isOwner);
+        comInp.classList.remove("hidden");
+        saveBtn.classList.remove("hidden");
+      } else {
+        codeSel.classList.add("hidden");
+        comInp.classList.add("hidden");
+        saveBtn.classList.add("hidden");
+      }
+
+      // Ukryj moduł zmiany PIN-u w Ustawieniach jeśli podgląd bez Firebase
+      document.getElementById("ownerPinSection").classList.toggle("hidden", !IS_FB_CONFIGURED);
+
+      updateTopBarLayout();
+    }
+
+    function renderSyncStatus(text, colorCls) {
+      const dot = document.getElementById("syncDot");
+      dot.title = text;
+      dot.className = `w-2 h-2 rounded-full shrink-0 hidden sm:inline-block ${colorCls}`;
+      const note = document.getElementById("loginSyncNote");
+      if (note) note.textContent = text;
+    }
+
+    function renderAll() {
+      populateDateSelectors();
+      document.getElementById("yearView").classList.toggle("hidden", viewMode !== "year");
+      document.getElementById("monthView").classList.toggle("hidden", viewMode !== "month");
+      document.getElementById("viewToggleBtn").textContent = viewMode === "year" ? "Miesiąc" : "Rok";
+
+      renderYear();
+      renderMonth();
+      renderRoleUI();
+      if (payslipUnlocked && currentRole === "owner") {
+        renderPayslipModal();
+      }
+    }
+
+    /* =========================================================================
+       9. RENDEROWANIE PASKA PŁACOWEGO (WZÓR TETA / UNIT4) I URLOPÓW
+       ========================================================================= */
+    function setInputIfIdle(id, val) {
+      const el = document.getElementById(id);
+      if (el && document.activeElement !== el) el.value = val;
+    }
+
+    function renderPayslipModal() {
+      if (!payslipUnlocked || currentRole !== "owner") return;
+      const y = viewYear, m = viewMonth, s = state.settings;
+      const ms = monthSettingsOf(y, m);
+      const st = monthStats(y, m);
+      const qb = quarterBreakdown(y, m);
+      const lv = leaveBalance(y, m);
+
+      document.getElementById("payslipTitle").textContent = `${MONTH_NAMES[m - 1]} ${y}`;
+
+      // KPI podsumowania
+      const kpi = (val, label, sub = "") =>
+        `<div class="bg-stone-50 border border-sandLine rounded-xl p-2.5 sm:p-3">
+          <div class="text-lg sm:text-xl font-extrabold text-ink leading-tight">${val}</div>
+          <div class="text-[11px] font-semibold text-stone-500 mt-0.5">${label}</div>
+          ${sub ? `<div class="text-[10px] text-stone-400 mt-0.5">${sub}</div>` : ""}
+        </div>`;
+
+      const shiftBreakdown = `A:${st.counts["A"]||0} B:${st.counts["B"]||0}` +
+        ((st.counts["A+"]||0)+(st.counts["B+"]||0) ? ` +:${(st.counts["A+"]||0)+(st.counts["B+"]||0)}` : "");
+      document.getElementById("monthKpis").innerHTML =
+        kpi(`${st.workH} h`, "Przepracowane", shiftBreakdown) +
+        kpi(`${st.nightH} h`, "Godziny nocne", st.shortfallH ? `braki: -${st.shortfallH} h` : "") +
+        kpi(`${qb.totalPayH} h`, "Nadg. do rozlicz.", qb.offset === 2 ? "koniec kwartału" : `czeka: ${qb.pendingNextH} h`) +
+        kpi(`${st.counts["U"]||0} / ${st.counts["UP"]||0}`, "Dni U / UP") +
+        kpi(`${st.counts["CH"]||0} / ${st.counts["188"]||0}`, "Dni CH / 188") +
+        kpi(`${st.nomH} h`, "Nominał mies.", `${st.nomH / 8} dni rob.`);
+
+      // Okres rozliczeniowy 3 miesięcy
+      const mListHtml = qb.months.map((mx, idx) => {
+        const isCurrent = mx.y === y && mx.m === m;
+        const diff = mx.creditedH - mx.nomH;
+        const diffStr = `${diff >= 0 ? "+" : ""}${diff} h`;
+        return `<div class="rounded-lg border px-2.5 py-2 text-xs ${isCurrent ? "bg-forest/10 border-forest font-semibold" : "bg-white border-sandLine"}">
+          <div class="flex justify-between font-bold text-stone-800">
+            <span>${MONTH_SHORT[mx.m - 1]} ${mx.y} (M${idx + 1})</span>
+            <span>${fmtMoney(qb.rates[idx])}/h</span>
+          </div>
+          <div class="text-[11px] text-stone-600 mt-1 space-y-0.5">
+            <div>Nominał: ${mx.nomH} h · Grafik*: ${mx.creditedH} h (${diffStr})</div>
+            <div>Dodatkowe A+/B+: <b>${mx.extraShifts}</b> (${mx.extraShifts * 12} h)${mx.shortfallH ? ` · Braki A10/B10/A8/B8: <span class="text-red-700 font-bold">-${mx.shortfallH} h</span>` : ""}</div>
+          </div>
+        </div>`;
+      }).join("");
+
+      const otNote = qb.offset < 2
+        ? `W tym miesiącu rozliczane są <b>4 h</b> z każdej zmiany A+/B+ (pozostałe <b>8 h</b> przechodzi na koniec kwartału — <b>${MONTH_SHORT[qb.months[2].m - 1]} ${qb.months[2].y}</b>). Łącznie czeka już <b>${qb.pendingNextH} h</b>.`
+        : `Koniec kwartału: rozliczane jest pozostałe <b>8 h</b> z M1 i M2, pełne <b>12 h</b> z M3 oraz różnica grafiku vs nominał (<b>${qb.scheduleDiff >= 0 ? "+" : ""}${qb.scheduleDiff} h</b>).`;
+
+      document.getElementById("quarterBox").innerHTML =
+        `<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-sm font-extrabold text-stone-800">Okres rozliczeniowy nadgodzin: ${MONTH_SHORT[qb.months[0].m - 1]} ${qb.months[0].y} – ${MONTH_SHORT[qb.months[2].m - 1]} ${qb.months[2].y}</h3>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">100% płatne</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">${mListHtml}</div>
+        <p class="text-xs text-stone-600 leading-relaxed">${otNote} <span class="text-stone-400">(*CH, U i 188 wliczane jak praca na zmianie z harmonogramu.)</span></p>`;
+
+      // Wartości pól miesięcznych
+      const bonus = ms.bonus != null ? Number(ms.bonus) : Number(s.bonusDefault);
+      const ppi = ms.ppi != null ? Number(ms.ppi) : Number(s.ppiDefault || 0);
+      const benefitCard = ms.benefitCard != null ? Number(ms.benefitCard) : Number(s.benefitDefault || 0);
+      const benefitTax = ms.benefitTaxable != null ? Number(ms.benefitTaxable) : 0;
+      const sick = Number(ms.sickBenefit) || 0;
+      const baseCorr = Number(ms.baseCorrection) || 0;
+      const otExtra = Number(ms.overtimeExtraHours) || 0;
+
+      setInputIfIdle("msBonus", bonus);
+      setInputIfIdle("msPpi", ppi);
+      setInputIfIdle("msOtExtra", otExtra);
+      setInputIfIdle("msBenefitCard", benefitCard);
+      setInputIfIdle("msBenefitTax", benefitTax);
+      setInputIfIdle("msSick", sick);
+      setInputIfIdle("msBaseCorr", baseCorr);
+
+      // Dokładne wyliczenie paska zgodnie z Teta / Unit4
+      const basePay = round2((Number(s.baseSalary) || 0) + baseCorr);
+      const minWage = minWageForYear(y);
+      const nightRate = st.nomH > 0 ? round2((minWage / st.nomH) * 0.20) : 0;
+      const nightPay = round2(st.nightH * nightRate);
+
+      const otBasePay = qb.totalBase;
+      const otBonusPay = qb.totalBase; // 100% wynagrodzenia + 100% dodatku
+
+      const gross = round2(basePay + bonus + ppi + nightPay + otBasePay + otBonusPay + sick);
+
+      // Świadczenia niepieniężne pracodawcy (wchodzą do podstawy ZUS i podatku)
+      const empMed = Number(s.employerMedical) || 0;
+      const empUnum = Number(s.employerUnum) || 0;
+      const nonCash = round2(empMed + empUnum);
+
+      const contribBase = Math.max(0, round2(gross - sick + nonCash));
+      const emeryt = round2(contribBase * 0.0976);
+      const rent = round2(contribBase * 0.015);
+      const chorob = round2(contribBase * 0.0245);
+      const social = round2(emeryt + rent + chorob);
+
+      const healthBase = Math.max(0, round2(contribBase - social));
+      const health = round2(healthBase * 0.09);
+
+      const ppkEmpPct = Number(s.ppkEmployee) || 0;
+      const ppkErPct = Number(s.ppkEmployer) || 0;
+      const ppkEmp = round2(contribBase * (ppkEmpPct / 100));
+      const ppkEr = round2(contribBase * (ppkErPct / 100));
+
+      const costs = Number(s.costs) || 0;
+      const taxRelief = Number(s.taxRelief) || 0;
+      const taxRate = Number(s.taxRate) || 12;
+      const taxBase = Math.max(0, Math.round(gross + nonCash + ppkEr + benefitTax - social - costs));
+      const tax = Math.max(0, Math.round(taxBase * (taxRate / 100) - taxRelief));
+
+      const netto = round2(gross - social - health - tax);
+      const medDed = Number(s.medical) || 0;
+      const medFamDed = Number(s.medicalFamily) || 0;
+      const przelew = round2(netto - ppkEmp - medDed - medFamDed);
+
+      const otDetail = qb.items.length
+        ? qb.items.map((x) => `${x.tag} ${x.label}: ${x.h} h × ${fmtMoney(x.rate)}`).join(" · ")
+        : "brak";
+
+      const payRow = (label, value, style = "") => {
+        const cls = style === "total"
+          ? "font-extrabold bg-stone-100 border-t-2 border-stone-800 text-ink"
+          : style === "final"
+          ? "font-extrabold bg-forest text-white text-base"
+          : style === "sub"
+          ? "text-xs font-bold uppercase tracking-wide text-stone-500 bg-stone-50"
+          : "border-b border-stone-200";
+        return `<tr class="${cls}">
+          <td class="py-1.5 px-2.5">${label}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums whitespace-nowrap">${value === null ? "" : fmtMoney(value)}</td>
+        </tr>`;
+      };
+
+      const rows = [
+        payRow("Przychody", null, "sub"),
+        payRow("Wynagrodzenie zasadnicze", basePay),
+        payRow("Premia produkcyjna", bonus)
+      ];
+      if (ppi !== 0) rows.push(payRow("Nagroda PPI", ppi));
+      rows.push(payRow(`Dodatek nocny (${st.nightH} h × ${fmtMoney(nightRate)} | min. ${minWage} zł)`, nightPay));
+      rows.push(payRow(`Wynagrodzenie nadliczbowe (${qb.totalPayH} h)<div class="text-[11px] font-normal text-stone-500">${otDetail}</div>`, otBasePay));
+      rows.push(payRow(`Dodatek za nadgodziny 100% (${qb.totalPayH} h)`, otBonusPay));
+      if (sick !== 0) rows.push(payRow("Zasiłek chorobowy ZUS", sick));
+      rows.push(payRow("Płaca brutto", gross, "total"));
+
+      rows.push(payRow(`Koszty pracownika (podstawa ZUS: ${fmtMoney(contribBase)})`, null, "sub"));
+      rows.push(payRow("Składka emerytalna (9,76%)", -emeryt));
+      rows.push(payRow("Składka rentowa (1,5%)", -rent));
+      rows.push(payRow("Składka chorobowa (2,45%)", -chorob));
+      rows.push(payRow(`Składka zdrowotna (9% od ${fmtMoney(healthBase)})`, -health));
+      rows.push(payRow(`Zaliczka podatku (${taxRate}% od ${taxBase} zł, KUP ${costs} zł, ulga ${taxRelief} zł)`, -tax));
+      rows.push(payRow("Netto", netto, "total"));
+
+      rows.push(payRow("Potrącenia i Inne", null, "sub"));
+      rows.push(payRow("Opieka medyczna", -medDed));
+      rows.push(payRow("Opieka medyczna rodzinna", -medFamDed));
+      rows.push(payRow(`PPK składka pracownika (${ppkEmpPct}%)`, -ppkEmp));
+      rows.push(payRow("PRZELEW NA KONTO", przelew, "final"));
+
+      const infoParts = [
+        `PPK pracodawcy (${ppkErPct}%): <b>${fmtMoney(ppkEr)}</b>`,
+        `Świadczenia w podstawie ZUS: Opieka <b>${fmtMoney(empMed)}</b> + UNUM <b>${fmtMoney(empUnum)}</b>`
+      ];
+      if (benefitCard > 0) infoParts.push(`Karta przedpłacona / Benefit: <b>${fmtMoney(benefitCard)}</b> (opodatkowana część: ${fmtMoney(benefitTax)})`);
+      else if (benefitTax > 0) infoParts.push(`Dodatkowa kwota w podstawie podatku (Benefit/ZFŚS): <b>${fmtMoney(benefitTax)}</b>`);
+
+      document.getElementById("payslipTableWrap").innerHTML =
+        `<div class="border border-sandLine rounded-xl overflow-hidden">
+          <table class="w-full text-sm">${rows.join("")}</table>
+        </div>
+        <p class="text-[11px] text-stone-500 mt-2 leading-relaxed">${infoParts.join(" · ")}</p>
+        <p class="text-[11px] text-stone-400 mt-1">Wyliczenie orientacyjne odwzorowujące strukturę paska Teta/Unit4 (nadgodziny mogą być na pasku firmowym rozbite jako 50% + 50% — ich suma daje 100%).</p>`;
+
+      // Urlop wypoczynkowy (h, 8h, 12h) + Opieka 188
+      const unitCard = (title, h, tone = "emerald") => {
+        const bg = tone === "emerald" ? "bg-white border-emerald-200" : "bg-white border-teal-200";
+        return `<div class="border rounded-xl p-3 ${bg}">
+          <div class="text-xs font-bold text-stone-500 mb-1">${title}</div>
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <span class="text-xl font-extrabold text-ink tabular-nums">${fmtNum(h, 0)} h</span>
+            <span class="text-sm font-bold text-forest tabular-nums">${fmtNum(h / 8, 2)} dni (8 h)</span>
+            <span class="text-sm font-bold text-ochre tabular-nums">${fmtNum(h / 12, 2)} dni (12 h)</span>
+          </div>
+        </div>`;
+      };
+
+      document.getElementById("vacationBox").innerHTML =
+        `<h3 class="text-sm font-extrabold text-emerald-950 mb-2">Urlop wypoczynkowy i opieka 188 — stan na ${lv.asOf}</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-2">
+          ${unitCard("Pozostały urlop wypoczynkowy (U)", lv.hours)}
+          ${unitCard("Urlop planowany (UP — jeszcze nie odjęty)", lv.planned)}
+        </div>
+        <div class="bg-white border border-teal-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div><b class="text-teal-900">Opieka nad dzieckiem (188) w roku ${y}:</b> wykorzystano <b>${lv.careUsed} h</b> (${fmtNum(lv.careUsed / 12, 1)} dni po 12 h) z limitu ${lv.careLimit} h.</div>
+          <div class="font-extrabold text-teal-800">Pozostało: ${lv.careLeft} h (${fmtNum(lv.careLeft / 12, 1)} dni po 12 h)</div>
+        </div>
+        <p class="text-[11px] text-emerald-900/75 mt-2">
+          Baza: ${s.vacationStartHours} h na dzień ${s.vacationStartDate} · +${s.annualVacationDays} dni (8 h) każdego 1 stycznia · dzień U odejmuje ${s.vacationHoursPerDay} h (wykorzystano od bazy do końca mies.: ${lv.used} h).
+        </p>`;
+    }
+
+    /* =========================================================================
+       10. USTAWIENIA, KOTWICE HR I EKSPORT/IMPORT JSON
+       ========================================================================= */
+    function renderSettingsFields() {
+      const grid = document.getElementById("settingsFieldsGrid");
+      grid.innerHTML = SETTING_FIELDS.map(([key, label, type, options]) => {
+        const val = state.settings[key];
+        if (type === "select") {
+          const optsHtml = options.map(([ov, ol]) =>
+            `<option value="${ov}" ${String(val) === String(ov) ? "selected" : ""}>${esc(ol)}</option>`
+          ).join("");
+          return `<div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5">
+            <label for="cfg_${key}" class="block text-xs font-bold text-stone-800 mb-1">${esc(label)}</label>
+            <select id="cfg_${key}" class="w-full h-10 px-2 border border-stone-300 rounded-lg bg-white text-sm">${optsHtml}</select>
+          </div>`;
+        }
+        return `<div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5">
+          <label for="cfg_${key}" class="block text-xs font-bold text-stone-800 mb-1">${esc(label)}</label>
+          <input id="cfg_${key}" type="${type}" step="any" value="${esc(val)}"
+            class="w-full h-10 px-2.5 border border-stone-300 rounded-lg bg-white text-sm">
+        </div>`;
+      }).join("");
+    }
+
+    function renderAnchorList() {
+      const anchors = getSortedAnchors();
+      document.getElementById("anchorList").innerHTML = anchors.map((a, idx) => {
+        const code = CYCLE[((Number(a.index) || 0) % 8 + 8) % 8];
+        const isBase = a.date === DEFAULT_ANCHOR.date && idx === 0 && anchors.length === 1;
+        return `<div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
+          <div>
+            <b>${a.date}</b> → pozycja ${a.index} (<b class="${codeCls(code)}">${code}</b>)
+            ${a.note ? `<span class="text-stone-500 ml-1">· ${esc(a.note)}</span>` : ""}
+          </div>
+          ${!isBase
+            ? `<button type="button" data-del-anchor="${a.date}" class="text-red-700 hover:bg-red-100 rounded px-2 py-0.5 font-bold">Usuń</button>`
+            : `<span class="text-[10px] font-bold text-stone-400">baza</span>`}
+        </div>`;
+      }).join("");
+    }
+
+    /* =========================================================================
+       11. EDYCJA DNIA (KAROL: KOD + KOMENTARZ, ANIA: TYLKO KOMENTARZ)
+       ========================================================================= */
+    function selectDay(ds) {
+      selectedDate = ds;
+      const d = Number(ds.slice(8, 10));
+      const m = Number(ds.slice(5, 7));
+      document.getElementById("selDateBadge").textContent = `${pad(d)}.${pad(m)}`;
+
+      const codeSel = document.getElementById("dayCodeTop");
+      const comInp = document.getElementById("dayCommentTop");
+
+      if (currentRole) {
+        if (currentRole === "owner") {
+          codeSel.value = Object.prototype.hasOwnProperty.call(state.overrides, ds) ? state.overrides[ds] : "";
+        }
+        comInp.value = state.comments[ds] || "";
+      }
+
+      updateTopBarLayout();
+      applyCrosshairHighlight();
+    }
+
+    async function saveSelectedDay() {
+      if (!selectedDate || !currentRole) return;
+      const tasks = [];
+
+      if (currentRole === "owner") {
+        const val = document.getElementById("dayCodeTop").value;
+        if (val) state.overrides[selectedDate] = val;
+        else delete state.overrides[selectedDate];
+        tasks.push(savePublicSchedule());
+      }
+
+      const comment = document.getElementById("dayCommentTop").value.trim();
+      if (comment) {
+        state.comments[selectedDate] = comment;
+        state.commentFlags[selectedDate] = true;
+      } else {
+        delete state.comments[selectedDate];
+        delete state.commentFlags[selectedDate];
+      }
+      tasks.push(saveNotes());
+      tasks.push(savePublicFlags());
+
+      renderAll();
+      await Promise.all(tasks);
+      showToast(`Zapisano ${selectedDate.slice(8,10)}.${selectedDate.slice(5,7)}`, "ok");
+    }
+
+    /* =========================================================================
+       12. SYNCHRONIZACJA FIRESTORE (WARIANT A — 3 POZIOMY DOSTĘPU)
+       ========================================================================= */
+    async function savePublicSchedule() {
+      if (!fbDb || currentRole !== "owner") return;
+      try {
+        const [col, id] = DOC_PATHS.publicSchedule;
+        await setDoc(doc(fbDb, col, id), {
+          overrides: state.overrides,
+          shiftAnchors: state.shiftAnchors,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (e) {
+        showToast("Błąd zapisu grafiku: " + e.message, "err");
+      }
+    }
+
+    async function savePublicFlags() {
+      if (!fbDb || !currentRole) return;
+      try {
+        const [col, id] = DOC_PATHS.publicFlags;
+        await setDoc(doc(fbDb, col, id), {
+          flags: state.commentFlags,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (e) {
+        showToast("Błąd zapisu flagi komentarza: " + e.message, "err");
+      }
+    }
+
+    async function saveNotes() {
+      if (!fbDb || !currentRole) return;
+      try {
+        const [col, id] = DOC_PATHS.notes;
+        await setDoc(doc(fbDb, col, id), {
+          comments: state.comments,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (e) {
+        showToast("Błąd zapisu komentarza: " + e.message, "err");
+      }
+    }
+
+    async function savePrivateData() {
+      if (!fbDb || currentRole !== "owner") return;
+      try {
+        const [col, id] = DOC_PATHS.privateData;
+        await setDoc(doc(fbDb, col, id), {
+          settings: state.settings,
+          monthSettings: state.monthSettings,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (e) {
+        showToast("Błąd zapisu ustawień: " + e.message, "err");
+      }
+    }
+
+    function clearSub(name) {
+      if (unsubs[name]) { unsubs[name](); unsubs[name] = null; }
+    }
+
+    function attachPublicListeners() {
+      if (!fbDb) return;
+      clearSub("public");
+      const [pCol, pId] = DOC_PATHS.publicSchedule;
+      unsubs.public = onSnapshot(doc(fbDb, pCol, pId), (snap) => {
+        if (snap.exists()) {
+          const d = snap.data();
+          const ov = {};
+          Object.entries(d.overrides || {}).forEach(([k, v]) => { ov[k] = normalizeCode(v); });
+          state.overrides = ov;
+          state.shiftAnchors = Array.isArray(d.shiftAnchors) && d.shiftAnchors.length
+            ? d.shiftAnchors
+            : [DEFAULT_ANCHOR];
+          renderAll();
+        }
+      }, (err) => {
+        renderSyncStatus("Brak odczytu grafiku: " + err.message, "bg-red-400");
+      });
+
+      clearSub("flags");
+      const [fCol, fId] = DOC_PATHS.publicFlags;
+      unsubs.flags = onSnapshot(doc(fbDb, fCol, fId), (snap) => {
+        if (snap.exists()) {
+          state.commentFlags = snap.data().flags || {};
+          renderAll();
+        }
+      }, () => {});
+    }
+
+    function attachAuthListeners(role) {
+      if (!fbDb) return;
+      clearSub("notes");
+      const [nCol, nId] = DOC_PATHS.notes;
+      unsubs.notes = onSnapshot(doc(fbDb, nCol, nId), (snap) => {
+        if (snap.exists()) {
+          state.comments = snap.data().comments || {};
+          renderAll();
+        }
+      }, (err) => showToast("Błąd odczytu komentarzy: " + err.message, "err"));
+
+      clearSub("priv");
+      if (role === "owner") {
+        const [prCol, prId] = DOC_PATHS.privateData;
+        unsubs.priv = onSnapshot(doc(fbDb, prCol, prId), (snap) => {
+          if (snap.exists()) {
+            const d = snap.data();
+            state.settings = { ...DEFAULT_SETTINGS, ...(d.settings || {}) };
+            state.monthSettings = d.monthSettings || {};
+            renderSettingsFields();
+            renderAll();
+          }
+        }, (err) => showToast("Błąd odczytu danych prywatnych: " + err.message, "err"));
+      } else {
+        // Partner nie ma dostępu do prywatnych ustawień i pasków!
+        state.monthSettings = {};
+      }
+    }
+
+    function detachAuthListeners() {
+      clearSub("notes");
+      clearSub("priv");
+      state.comments = {};
+      state.monthSettings = {};
+      state.settings = { ...DEFAULT_SETTINGS };
+    }
+
+    async function initFirebase() {
+      if (!IS_FB_CONFIGURED) {
+        renderSyncStatus("Tryb podglądu (Firebase nieskonfigurowany)", "bg-amber-300");
+        document.getElementById("pinLoginForm").classList.add("hidden");
+        document.getElementById("previewModeBox").classList.remove("hidden");
+        return;
+      }
+
+      try {
+        fbApp = initializeApp(FIREBASE_CONFIG_V2);
+        fbAuth = getAuth(fbApp);
+        fbDb = getFirestore(fbApp);
+
+        // Sesja wygasa po zamknięciu okna/karty (ponowne pytanie o PIN!)
+        await setPersistence(fbAuth, browserSessionPersistence);
+        attachPublicListeners();
+        renderSyncStatus("Firebase połączony — tylko odczyt publiczny", "bg-emerald-300");
+
+        onAuthStateChanged(fbAuth, (user) => {
+          fbUser = user;
+          if (!user) {
+            currentRole = null;
+            payslipUnlocked = false;
+            detachAuthListeners();
+            document.getElementById("payslipModal").classList.add("hidden");
+            document.getElementById("settingsModal").classList.add("hidden");
+            renderSyncStatus("Firebase połączony — wylogowano", "bg-emerald-300");
+            renderAll();
+            return;
+          }
+          const email = (user.email || "").toLowerCase();
+          if (email === AUTH_ACCOUNTS.owner.toLowerCase()) currentRole = "owner";
+          else if (email === AUTH_ACCOUNTS.wife.toLowerCase()) currentRole = "wife";
+          else {
+            signOut(fbAuth).catch(() => {});
+            return;
+          }
+          attachAuthListeners(currentRole);
+          renderSyncStatus(`Zsynchronizowano (${currentRole === "owner" ? "Karol" : "Ania"})`, "bg-emerald-400");
+          if (selectedDate) selectDay(selectedDate);
+          renderAll();
+        });
+      } catch (e) {
+        renderSyncStatus("Błąd inicjalizacji Firebase: " + e.message, "bg-red-400");
+        showToast("Błąd Firebase: " + e.message, "err");
+      }
+    }
+
+    async function handlePinLogin(e) {
+      e.preventDefault();
+      if (!IS_FB_CONFIGURED || !fbAuth) return;
+      const pin = document.getElementById("pinInput").value.trim();
+      const errBox = document.getElementById("loginError");
+      const btn = document.getElementById("pinSubmitBtn");
+
+      errBox.classList.add("hidden");
+      if (pin.length < 6) {
+        errBox.textContent = "PIN musi mieć co najmniej 6 znaków/cyfr.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Sprawdzanie...";
+      try {
+        try {
+          await signInWithEmailAndPassword(fbAuth, AUTH_ACCOUNTS.owner, pin);
+        } catch (firstErr) {
+          if (firstErr.code === "auth/too-many-requests") throw firstErr;
+          await signInWithEmailAndPassword(fbAuth, AUTH_ACCOUNTS.wife, pin);
+        }
+        document.getElementById("pinInput").value = "";
+        document.getElementById("loginModal").classList.add("hidden");
+        showToast("Zalogowano poprawnie", "ok");
+      } catch (err) {
+        if (err.code === "auth/too-many-requests") {
+          errBox.textContent = "Zbyt wiele nieudanych prób. Spróbuj ponownie za kilka minut.";
+        } else {
+          errBox.textContent = "Nieprawidłowy PIN.";
+        }
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Wejdź";
+      }
+    }
+
+    async function changeCurrentUserPin(oldPin, newPin, msgEl) {
+      msgEl.classList.remove("hidden", "bg-red-50", "text-red-700", "bg-emerald-50", "text-emerald-800");
+      if (!fbAuth || !fbUser) {
+        msgEl.classList.add("bg-red-50", "text-red-700");
+        msgEl.textContent = "Zmiana PIN-u działa wyłącznie w trybie Firebase.";
+        return false;
+      }
+      if (newPin.length < 6) {
+        msgEl.classList.add("bg-red-50", "text-red-700");
+        msgEl.textContent = "Nowy PIN musi mieć co najmniej 6 znaków/cyfr.";
+        return false;
+      }
+      try {
+        const cred = EmailAuthProvider.credential(fbUser.email, oldPin);
+        await reauthenticateWithCredential(fbUser, cred);
+        await updatePassword(fbUser, newPin);
+        msgEl.classList.add("bg-emerald-50", "text-emerald-800");
+        msgEl.textContent = "PIN został zmieniony!";
+        showToast("PIN został zmieniony", "ok");
+        return true;
+      } catch (err) {
+        msgEl.classList.add("bg-red-50", "text-red-700");
+        msgEl.textContent = err.code === "auth/wrong-password" || err.code === "auth/invalid-credential"
+          ? "Obecny PIN jest nieprawidłowy."
+          : ("Błąd zmiany PIN-u: " + err.message);
+        return false;
+      }
+    }
+
+    /* =========================================================================
+       13. PODPIĘCIE ZDARZEŃ UI
+       ========================================================================= */
+    function bindEvents() {
+      // Zmiana miesiąca / roku / widoku
+      document.getElementById("monthPicker").addEventListener("change", (e) => {
+        viewMonth = Number(e.target.value);
+        renderAll();
+      });
+      document.getElementById("yearPicker").addEventListener("change", (e) => {
+        viewYear = Number(e.target.value);
+        renderAll();
+      });
+      document.getElementById("viewToggleBtn").addEventListener("click", () => {
+        viewMode = viewMode === "year" ? "month" : "year";
+        renderAll();
+      });
+
+      // Kliknięcie dowolnego dnia w widoku rocznym lub miesięcznym
+      document.addEventListener("click", (e) => {
+        const cell = e.target.closest("[data-date]");
+        if (cell) selectDay(cell.getAttribute("data-date"));
+      });
+
+      // Inline edytor dnia
+      document.getElementById("saveDayTopBtn").addEventListener("click", saveSelectedDay);
+      document.getElementById("dayCommentTop").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") saveSelectedDay();
+      });
+      document.getElementById("cancelDayEditBtn").addEventListener("click", () => {
+        selectedDate = null;
+        updateTopBarLayout();
+        applyCrosshairHighlight();
+      });
+
+      // Responzywne przełączanie układu paska górnego przy zmianie rozmiaru okna
+      window.addEventListener("resize", updateTopBarLayout);
+
+      // Logowanie / Wylogowanie
+      document.getElementById("openLoginBtn").addEventListener("click", () => {
+        document.getElementById("loginError").classList.add("hidden");
+        document.getElementById("loginModal").classList.remove("hidden");
+        if (IS_FB_CONFIGURED) {
+          const inp = document.getElementById("pinInput");
+          inp.value = "";
+          setTimeout(() => inp.focus(), 50);
+        }
+      });
+      document.getElementById("closeLoginBtn").addEventListener("click", () => {
+        document.getElementById("loginModal").classList.add("hidden");
+      });
+      document.getElementById("loginModal").addEventListener("click", (e) => {
+        if (e.target.id === "loginModal") e.target.classList.add("hidden");
+      });
+      document.getElementById("pinLoginForm").addEventListener("submit", handlePinLogin);
+
+      // Przyciski trybu podglądu (bez Firebase)
+      document.getElementById("demoOwnerBtn").addEventListener("click", () => {
+        currentRole = "owner";
+        document.getElementById("loginModal").classList.add("hidden");
+        showToast("Tryb podglądu: Karol (zmiany działają tymczasowo)", "warn");
+        if (selectedDate) selectDay(selectedDate);
+        renderAll();
+      });
+      document.getElementById("demoWifeBtn").addEventListener("click", () => {
+        currentRole = "wife";
+        document.getElementById("loginModal").classList.add("hidden");
+        showToast("Tryb podglądu: Ania (tylko komentarze)", "warn");
+        if (selectedDate) selectDay(selectedDate);
+        renderAll();
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        if (fbAuth && fbUser) {
+          await signOut(fbAuth).catch(() => {});
+        } else {
+          currentRole = null;
+          payslipUnlocked = false;
+          document.getElementById("payslipModal").classList.add("hidden");
+          document.getElementById("settingsModal").classList.add("hidden");
+          renderAll();
+        }
+        showToast("Wylogowano", "info");
+      });
+
+      // Ustawienia (wyłącznie Karol)
+      document.getElementById("openSettingsBtn").addEventListener("click", () => {
+        if (currentRole !== "owner") return;
+        const today = selectedDate || todayISO();
+        if (!document.getElementById("anchorDateInput").value) document.getElementById("anchorDateInput").value = today;
+        if (!document.getElementById("regenFrom").value) document.getElementById("regenFrom").value = today;
+        renderSettingsFields();
+        renderAnchorList();
+        document.getElementById("settingsStatusMsg").textContent = "";
+        document.getElementById("settingsModal").classList.remove("hidden");
+      });
+      document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+        document.getElementById("settingsModal").classList.add("hidden");
+      });
+      document.getElementById("settingsModal").addEventListener("click", (e) => {
+        if (e.target.id === "settingsModal") e.target.classList.add("hidden");
+      });
+
+      // Szybka edycja zakresu dat
+      document.getElementById("rangeApplyBtn").addEventListener("click", async () => {
+        if (currentRole !== "owner") return;
+        const from = document.getElementById("rangeFrom").value;
+        const to = document.getElementById("rangeTo").value;
+        const code = document.getElementById("rangeCode").value;
+        if (!from || !to || from > to) {
+          showToast("Podaj poprawny zakres dat.", "warn");
+          return;
+        }
+        const span = diffDaysISO(from, to);
+        if (span > 400) {
+          showToast("Zakres nie może przekraczać 400 dni naraz.", "warn");
+          return;
+        }
+        let cur = from;
+        while (cur <= to) {
+          if (code) state.overrides[cur] = code;
+          else delete state.overrides[cur];
+          cur = addDaysISO(cur, 1);
+        }
+        renderAll();
+        await savePublicSchedule();
+        showToast(`Ustawiono zakres ${from} – ${to}`, "ok");
+      });
+
+      // Punkty startowe cyklu (korekty HR po świętach)
+      document.getElementById("addAnchorBtn").addEventListener("click", async () => {
+        if (currentRole !== "owner") return;
+        const dt = document.getElementById("anchorDateInput").value;
+        const idx = Number(document.getElementById("anchorPosSelect").value);
+        if (!dt) { showToast("Wybierz datę przesunięcia.", "warn"); return; }
+        state.shiftAnchors = state.shiftAnchors.filter((a) => a.date !== dt);
+        state.shiftAnchors.push({ date: dt, index: idx, note: "Przesunięcie HR" });
+        state.shiftAnchors.sort((a, b) => a.date.localeCompare(b.date));
+        renderAnchorList();
+        renderAll();
+        await savePublicSchedule();
+        showToast(`Ustawiono nowy punkt cyklu od ${dt}`, "ok");
+      });
+
+      async function shiftBy(delta) {
+        if (currentRole !== "owner") return;
+        const dt = document.getElementById("anchorDateInput").value;
+        if (!dt) { showToast("Wybierz datę przesunięcia.", "warn"); return; }
+        const curIdx = cycleIndexOf(dt);
+        // Przesunięcie zmian o +1 dzień w kalendarzu oznacza cofnięcie indeksu w tym dniu o -1
+        const newIdx = ((curIdx - delta) % 8 + 8) % 8;
+        const oldCode = CYCLE[curIdx];
+        const newCode = CYCLE[newIdx];
+        const ok = await askConfirm(
+          "Przesunięcie cyklu zmian",
+          `Od dnia ${dt} cykl zostanie przesunięty o ${delta > 0 ? "+1" : "-1"} dzień (zamiast ${oldCode} zacznie się ${newCode}). Kontynuować?`,
+          "Przesuń"
+        );
+        if (!ok) return;
+        state.shiftAnchors = state.shiftAnchors.filter((a) => a.date !== dt);
+        state.shiftAnchors.push({ date: dt, index: newIdx, note: `Przesunięcie ${delta > 0 ? "+1" : "-1"} dz.` });
+        state.shiftAnchors.sort((a, b) => a.date.localeCompare(b.date));
+        renderAnchorList();
+        renderAll();
+        await savePublicSchedule();
+        showToast(`Przesunięto cykl od ${dt}`, "ok");
+      }
+
+      document.getElementById("shiftMinusBtn").addEventListener("click", () => shiftBy(-1));
+      document.getElementById("shiftPlusBtn").addEventListener("click", () => shiftBy(1));
+
+      document.getElementById("anchorList").addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-del-anchor]");
+        if (!btn || currentRole !== "owner") return;
+        const dt = btn.getAttribute("data-del-anchor");
+        if (state.shiftAnchors.length <= 1) return;
+        state.shiftAnchors = state.shiftAnchors.filter((a) => a.date !== dt);
+        renderAnchorList();
+        renderAll();
+        await savePublicSchedule();
+        showToast(`Usunięto przesunięcie z ${dt}`, "ok");
+      });
+
+      // Regeneracja grafiku od daty
+      document.getElementById("regenBtn").addEventListener("click", async () => {
+        if (currentRole !== "owner") return;
+        const from = document.getElementById("regenFrom").value;
+        const clearAnch = document.getElementById("regenClearAnchors").checked;
+        if (!from) { showToast("Wybierz datę regeneracji.", "warn"); return; }
+        const ok = await askConfirm(
+          "Regeneracja grafiku",
+          `Wyczyścić ręczne nadpisania zmian od ${from} wzwyż${clearAnch ? " wraz z przesunięciami cyklu od tej daty" : ""}? Komentarze zostaną zachowane.`,
+          "Regeneruj"
+        );
+        if (!ok) return;
+        Object.keys(state.overrides).forEach((ds) => { if (ds >= from) delete state.overrides[ds]; });
+        if (clearAnch) {
+          const kept = state.shiftAnchors.filter((a) => a.date < from);
+          state.shiftAnchors = kept.length ? kept : [DEFAULT_ANCHOR];
+          renderAnchorList();
+        }
+        renderAll();
+        await savePublicSchedule();
+        showToast(`Zregenerowano grafik od ${from}`, "ok");
+      });
+
+      // Eksport JSON
+      document.getElementById("exportBtn").addEventListener("click", () => {
+        if (currentRole !== "owner") return;
+        const payload = {
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          overrides: state.overrides,
+          shiftAnchors: state.shiftAnchors,
+          comments: state.comments,
+          settings: state.settings,
+          monthSettings: state.monthSettings
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `harmonogram-kopia-${todayISO()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        showToast("Pobrano kopię zapasową JSON", "ok");
+      });
+
+      // Import JSON (obsługuje migrację starego pliku z kodem S -> Ś)
+      document.getElementById("importFile").addEventListener("change", (e) => {
+        if (currentRole !== "owner" || !e.target.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const data = JSON.parse(reader.result);
+            const ok = await askConfirm(
+              "Import kopii zapasowej",
+              "Zastąpić obecne dane danymi z wybranego pliku JSON? Stare kody 'S' zostaną automatycznie zamienione na 'Ś'.",
+              "Importuj"
+            );
+            if (!ok) return;
+
+            const ov = {};
+            Object.entries(data.overrides || {}).forEach(([k, v]) => { ov[k] = normalizeCode(v); });
+            state.overrides = ov;
+            state.shiftAnchors = Array.isArray(data.shiftAnchors) && data.shiftAnchors.length
+              ? data.shiftAnchors
+              : [DEFAULT_ANCHOR];
+            state.comments = data.comments || {};
+            const flags = {};
+            Object.keys(state.comments).forEach((k) => { if (state.comments[k]) flags[k] = true; });
+            state.commentFlags = flags;
+            state.monthSettings = data.monthSettings || {};
+            // Zachowaj wyłącznie znane pola ustawień (bez starych PIN-ów!)
+            const nextSettings = { ...DEFAULT_SETTINGS };
+            Object.keys(DEFAULT_SETTINGS).forEach((k) => {
+              if (data.settings && data.settings[k] !== undefined) nextSettings[k] = data.settings[k];
+            });
+            state.settings = nextSettings;
+
+            renderSettingsFields();
+            renderAnchorList();
+            renderAll();
+            await Promise.all([savePublicSchedule(), savePublicFlags(), saveNotes(), savePrivateData()]);
+            showToast("Zaimportowano i zsynchronizowano kopię", "ok");
+          } catch (err) {
+            showToast("Nieprawidłowy plik JSON: " + err.message, "err");
+          } finally {
+            e.target.value = "";
+          }
+        };
+        reader.readAsText(e.target.files[0]);
+      });
+
+      // Zapis ustawień głównych
+      document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+        if (currentRole !== "owner") return;
+        SETTING_FIELDS.forEach(([key, , type]) => {
+          const el = document.getElementById(`cfg_${key}`);
+          if (!el) return;
+          state.settings[key] = type === "number" ? (Number(el.value) || 0) : el.value;
+        });
+        document.getElementById("settingsStatusMsg").textContent = "Zapisano!";
+        renderAll();
+        await savePrivateData();
+        showToast("Ustawienia zapisane", "ok");
+      });
+
+      // Zmiana PIN-u Karola
+      document.getElementById("saveOwnerPinBtn").addEventListener("click", async () => {
+        const oldEl = document.getElementById("ownerOldPin");
+        const newEl = document.getElementById("ownerNewPin");
+        const ok = await changeCurrentUserPin(oldEl.value.trim(), newEl.value.trim(), document.getElementById("ownerPinMsg"));
+        if (ok) { oldEl.value = ""; newEl.value = ""; }
+      });
+
+      // Zmiana PIN-u Ani
+      document.getElementById("openPartnerPinBtn").addEventListener("click", () => {
+        document.getElementById("partnerPinMsg").classList.add("hidden");
+        document.getElementById("partnerPinModal").classList.remove("hidden");
+      });
+      document.getElementById("closePartnerPinBtn").addEventListener("click", () => {
+        document.getElementById("partnerPinModal").classList.add("hidden");
+      });
+      document.getElementById("savePartnerPinBtn").addEventListener("click", async () => {
+        const oldEl = document.getElementById("partnerOldPin");
+        const newEl = document.getElementById("partnerNewPin");
+        const ok = await changeCurrentUserPin(oldEl.value.trim(), newEl.value.trim(), document.getElementById("partnerPinMsg"));
+        if (ok) { oldEl.value = ""; newEl.value = ""; }
+      });
+
+      // Pasek płacowy
+      document.getElementById("openPayslipBtn").addEventListener("click", () => {
+        document.getElementById("settingsModal").classList.add("hidden");
+        if (currentRole !== "owner") return;
+        payslipUnlocked = true;
+        document.getElementById("payslipModal").classList.remove("hidden");
+        renderPayslipModal();
+      });
+      document.getElementById("closePayslipBtn").addEventListener("click", () => {
+        payslipUnlocked = false;
+        document.getElementById("payslipModal").classList.add("hidden");
+      });
+      document.getElementById("payslipModal").addEventListener("click", (e) => {
+        if (e.target.id === "payslipModal") {
+          payslipUnlocked = false;
+          e.target.classList.add("hidden");
+        }
+      });
+      document.getElementById("printPayslipBtn").addEventListener("click", () => window.print());
+
+      document.getElementById("payPrevMonthBtn").addEventListener("click", () => {
+        const p = addMonths(viewYear, viewMonth, -1);
+        viewYear = p.y; viewMonth = p.m;
+        renderAll();
+      });
+      document.getElementById("payNextMonthBtn").addEventListener("click", () => {
+        const n = addMonths(viewYear, viewMonth, 1);
+        viewYear = n.y; viewMonth = n.m;
+        renderAll();
+      });
+
+      // Szybkie przyciski 0 / 200 / 400 dla karty Benefit
+      document.querySelectorAll("[data-quick-card]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("msBenefitCard").value = btn.getAttribute("data-quick-card");
+        });
+      });
+      document.querySelectorAll("[data-quick-tax]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("msBenefitTax").value = btn.getAttribute("data-quick-tax");
+        });
+      });
+
+      // Zapis danych wybranego miesiąca
+      document.getElementById("saveMonthBtn").addEventListener("click", async () => {
+        if (currentRole !== "owner") return;
+        const key = monthKey(viewYear, viewMonth);
+        state.monthSettings[key] = {
+          bonus: Number(document.getElementById("msBonus").value) || 0,
+          ppi: Number(document.getElementById("msPpi").value) || 0,
+          overtimeExtraHours: Number(document.getElementById("msOtExtra").value) || 0,
+          benefitCard: Number(document.getElementById("msBenefitCard").value) || 0,
+          benefitTaxable: Number(document.getElementById("msBenefitTax").value) || 0,
+          sickBenefit: Number(document.getElementById("msSick").value) || 0,
+          baseCorrection: Number(document.getElementById("msBaseCorr").value) || 0
+        };
+        renderPayslipModal();
+        await savePrivateData();
+        showToast(`Zapisano składniki za ${MONTH_NAMES[viewMonth - 1]} ${viewYear}`, "ok");
+      });
+
+      // Modal potwierdzenia
+      document.getElementById("confirmCancelBtn").addEventListener("click", () => finishConfirm(false));
+      document.getElementById("confirmOkBtn").addEventListener("click", () => finishConfirm(true));
+
+      // Klawisz Esc zamyka aktywne okna
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (!document.getElementById("confirmModal").classList.contains("hidden")) return finishConfirm(false);
+        payslipUnlocked = false;
+        document.getElementById("payslipModal").classList.add("hidden");
+        document.getElementById("settingsModal").classList.add("hidden");
+        document.getElementById("loginModal").classList.add("hidden");
+        document.getElementById("partnerPinModal").classList.add("hidden");
+      });
+    }
+
+    /* =========================================================================
+       14. START APLIKACJI
+       ========================================================================= */
+    fillCodeSelect(document.getElementById("dayCodeTop"), true);
+    fillCodeSelect(document.getElementById("rangeCode"), true);
+    renderLegend();
+    bindEvents();
+    renderAll();
+    initFirebase();
+  </script>
+</body>
+</html>
