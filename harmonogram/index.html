@@ -55,11 +55,14 @@
     .year-scroll {
       overflow: auto;
       -webkit-overflow-scrolling: touch;
-      max-height: calc(100dvh - 76px);
+      max-height: calc(100dvh - 64px);
       border: 1px solid #d6ccba;
       border-radius: 12px;
       background: #ffffff;
       box-shadow: 0 2px 10px rgba(34, 32, 28, 0.05);
+    }
+    @media (min-width: 640px) {
+      .year-scroll { max-height: calc(100dvh - 76px); }
     }
 
     /* border-collapse: separate eliminuje znikanie obramowań przy position: sticky */
@@ -179,7 +182,7 @@
     }
 
     /* =========================================================================
-       USYSTEMATYZOWANA PALETA KOLORÓW (rok, miesiąc, legenda)
+       USYSTEMATYZOWANA PALETA KOLORÓW (rok, miesiąc, legenda, przycisk zmiany)
        - Praca: wyłącznie 2 chłodne odcienie (dzienna jaśniejszy, nocna ciemniejszy)
        - Wolne: kolory ciepłe (W najjaśniejszy, U i UP żółte, 188 piaskowy)
        - Święto Ś: odcień zielony
@@ -207,7 +210,8 @@
     /* Chłodne akcenty rozróżniające zmiany dodatkowe (A+/B+) i skrócone (A10/B10/A8/B8) bez zmiany koloru tła */
     table.year-grid td.day-cell.is-extra-shift::before,
     .month-cell.is-extra-shift::before,
-    .legend-chip.is-extra-shift::before {
+    .legend-chip.is-extra-shift::before,
+    .day-code-btn.is-extra-shift::before {
       content: "";
       position: absolute;
       top: 0;
@@ -220,7 +224,8 @@
     }
     table.year-grid td.day-cell.is-short-shift::before,
     .month-cell.is-short-shift::before,
-    .legend-chip.is-short-shift::before {
+    .legend-chip.is-short-shift::before,
+    .day-code-btn.is-short-shift::before {
       content: "";
       position: absolute;
       bottom: 0;
@@ -234,7 +239,8 @@
     /* Ciepła przerywana ramka wewnątrz żółtego urlopu planowanego (UP) */
     table.year-grid td.day-cell.is-planned-shift::before,
     .month-cell.is-planned-shift::before,
-    .legend-chip.is-planned-shift::before {
+    .legend-chip.is-planned-shift::before,
+    .day-code-btn.is-planned-shift::before {
       content: "";
       position: absolute;
       inset: 2px;
@@ -421,10 +427,10 @@
       -webkit-appearance: none;
       background-image: linear-gradient(45deg, transparent 50%, #ffffff 50%),
                         linear-gradient(135deg, #ffffff 50%, transparent 50%);
-      background-position: calc(100% - 7px) 52%, calc(100% - 3px) 52%;
+      background-position: calc(100% - 8px) 52%, calc(100% - 4px) 52%;
       background-size: 4px 4px, 4px 4px;
       background-repeat: no-repeat;
-      padding-right: 15px;
+      padding-right: 16px;
     }
     .topbar-compact select option {
       color: #22201c;
@@ -454,69 +460,49 @@
 </head>
 <body class="min-h-screen bg-cream text-ink font-sans">
 
-  <!-- Górny zielony pasek: zawsze jedna linia, bez imion i bez zbędnych elementów -->
+  <!-- Górny zielony pasek: zawsze jedna linia, bez logo i zbędnych napisów na telefonie -->
   <header class="sticky top-0 z-40 bg-forest text-white shadow-md no-print">
     <div class="topbar-compact flex items-center flex-nowrap gap-1 sm:gap-2 px-1.5 sm:px-3 h-12 sm:h-14 w-full">
 
-      <!-- Grupa nawigacji: na mobile ukrywana tylko gdy otwarta jest edycja dnia -->
+      <!-- Grupa nawigacji: na telefonie ukrywana tylko gdy otwarta jest edycja dnia -->
       <div id="navControls" class="flex items-center flex-nowrap gap-1 sm:gap-2 flex-1 min-w-0">
-        <!-- Logo aplikacji: kliknięcie otwiera okno instalacji PWA na telefonie i pobieranie ikon -->
-        <button id="openInstallBtn" type="button" aria-label="Logo i instalacja aplikacji na telefonie" title="Harmonogram — zainstaluj na telefonie"
-          class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg overflow-hidden shrink-0 shadow-sm ring-1 ring-white/30 hover:ring-amber-300 active:scale-95 transition bg-forestDark flex items-center justify-center p-0">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="w-full h-full block" aria-hidden="true">
-            <rect width="512" height="512" fill="#2f5d50"/>
-            <rect x="70" y="102" width="372" height="332" rx="46" fill="#fdfbf7"/>
-            <path d="M70 148a46 46 0 0 1 46-46h280a46 46 0 0 1 46 46v48H70z" fill="#f59e0b"/>
-            <rect x="158" y="68" width="28" height="68" rx="14" fill="#fdfbf7" stroke="#78350f" stroke-width="10"/>
-            <rect x="326" y="68" width="28" height="68" rx="14" fill="#fdfbf7" stroke="#78350f" stroke-width="10"/>
-            <rect x="98" y="224" width="70" height="84" rx="16" fill="#93c5fd"/>
-            <rect x="180" y="224" width="70" height="84" rx="16" fill="#93c5fd"/>
-            <rect x="262" y="224" width="70" height="84" rx="16" fill="#f5eedc"/>
-            <rect x="344" y="224" width="70" height="84" rx="16" fill="#1d4ed8"/>
-            <rect x="98" y="324" width="70" height="84" rx="16" fill="#1d4ed8"/>
-            <rect x="180" y="324" width="70" height="84" rx="16" fill="#f5eedc"/>
-            <rect x="262" y="324" width="152" height="84" rx="20" fill="#fef9c3" stroke="#eab308" stroke-width="12"/>
-            <path d="m314 366 18 18 34-36" fill="none" stroke="#16a34a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-
-        <!-- Własne kompaktowe selektory miesiąca i roku (zawsze czytelne także na 360px) -->
+        <!-- Własne kompaktowe selektory miesiąca i roku (swobodnie mieszczą się nawet na 320px) -->
         <select id="monthPicker" aria-label="Wybór miesiąca"
-          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 w-[50px] sm:w-[86px]">
+          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 w-[56px] lg:w-[86px]">
         </select>
         <select id="yearPicker" aria-label="Wybór roku"
-          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 w-[58px] sm:w-[68px]">
+          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 w-[62px] lg:w-[68px]">
         </select>
 
         <!-- Przycisk przełączania widoku Rok / Miesiąc -->
         <button id="viewToggleBtn" type="button"
-          class="bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg h-9 px-2 sm:px-3 text-[13px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
+          class="bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg h-9 px-2 sm:px-2.5 text-[13px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
           Mies.
         </button>
 
-        <!-- Przycisk Podsumowania (widoczny dla WSZYSTKICH: bez logowania oraz dla obu ról, ZERO danych finansowych) -->
-        <button id="openSummaryBtn" type="button" aria-label="Podsumowanie (urlop i nadgodziny)" title="Podsumowanie: urlop i nadgodziny (bez kwot)"
-          class="bg-emerald-700/80 hover:bg-emerald-700 active:scale-95 text-white border border-emerald-200/40 rounded-lg h-9 w-8 sm:w-auto sm:px-2.5 inline-flex items-center justify-center gap-1.5 text-[13px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
+        <!-- Przycisk Podsumowania: na telefonie i tablecie wyłącznie ikona (bez napisu „Bilans”) -->
+        <button id="openSummaryBtn" type="button" aria-label="Podsumowanie (urlop, nadgodziny i legenda)" title="Podsumowanie: urlop, nadgodziny i legenda"
+          class="bg-emerald-700/80 hover:bg-emerald-700 active:scale-95 text-white border border-emerald-200/40 rounded-lg h-9 w-8 sm:w-9 lg:w-auto lg:px-2.5 inline-flex items-center justify-center gap-1.5 text-[13px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="18" rx="3"/>
             <path d="M8 2v4M16 2v4M3 10h18"/>
             <path d="m9 16 2 2 4-4"/>
           </svg>
           <span class="hidden lg:inline">Podsumowanie</span>
-          <span class="hidden sm:inline lg:hidden">Bilans</span>
         </button>
 
-        <!-- Slot na edytor dnia na komputerze (>= md) -->
+        <!-- Slot na edytor dnia na szerszym ekranie (>= md) -->
         <div id="desktopEditPlaceholder" class="hidden md:flex items-center flex-1 min-w-0 justify-center px-1">
-          <!-- Edytor dnia w górnym pasku (przenoszony automatycznie między desktopem a mobile) -->
-          <div id="inlineDayEditor" class="hidden items-center gap-1 sm:gap-1.5 w-full max-w-xl min-w-0">
-            <span id="dayDateLabel" class="text-xs sm:text-sm font-extrabold text-amber-200 whitespace-nowrap shrink-0 px-1"></span>
-            <select id="dayCodeTop" aria-label="Kod zmiany"
-              class="hidden bg-white text-ink border border-white/40 rounded-lg h-9 px-1.5 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 max-w-[118px] sm:max-w-[165px]">
-            </select>
+          <!-- Edytor dnia w górnym pasku (bez przycisku [✕] — zamyka ponowne kliknięcie dnia, Zapisz, puste pole lub Esc) -->
+          <div id="inlineDayEditor" class="hidden items-center gap-1.5 w-full max-w-xl min-w-0">
+            <span id="dayDateLabel" class="text-xs sm:text-sm font-extrabold text-amber-200 whitespace-nowrap shrink-0 px-0.5"></span>
+            <!-- Kwadratowy przycisk zmiany z kolorowym „logo” kodu — otwiera listę wyboru -->
+            <button id="dayCodeBtn" type="button" aria-label="Wybierz kod zmiany" aria-haspopup="dialog" aria-expanded="false" title="Kliknij, aby wybrać zmianę"
+              class="day-code-btn hidden relative w-9 h-9 rounded-lg shrink-0 items-center justify-center font-extrabold leading-none shadow-sm overflow-hidden active:scale-95 transition">
+            </button>
             <input id="dayCommentTop" type="text" placeholder="Komentarz…" autocomplete="off"
               class="hidden bg-white text-ink border border-white/40 rounded-lg h-9 px-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-300 flex-1 min-w-0">
-            <!-- Przycisk Zapisz w postaci czystej ikony dyskietki (oszczędność miejsca na telefonie) -->
+            <!-- Przycisk Zapisz w postaci czystej ikony dyskietki -->
             <button id="saveDayTopBtn" type="button" aria-label="Zapisz" title="Zapisz zmiany dnia"
               class="hidden bg-amber-400 hover:bg-amber-300 active:scale-95 text-stone-950 rounded-lg h-9 w-9 inline-flex items-center justify-center shrink-0 shadow-sm transition">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -525,16 +511,12 @@
                 <polyline points="7 3 7 8 15 8"/>
               </svg>
             </button>
-            <button id="cancelDayTopBtn" type="button" aria-label="Zamknij edycję dnia" title="Zamknij"
-              class="bg-white/15 hover:bg-white/25 active:scale-95 text-white rounded-lg h-9 w-8 inline-flex items-center justify-center shrink-0 text-sm font-bold transition">
-              ✕
-            </button>
           </div>
         </div>
 
         <!-- Prawa strona paska: status synchronizacji, ustawienia, zmiana PIN-u, logowanie/wylogowanie -->
         <div class="flex items-center flex-nowrap gap-1 sm:gap-1.5 ml-auto shrink-0">
-          <span id="syncDot" class="w-2 h-2 rounded-full shrink-0 hidden sm:inline-block bg-stone-300" title="Inicjalizacja..."></span>
+          <span id="syncDot" class="w-2 h-2 rounded-full shrink-0 hidden lg:inline-block bg-stone-300" title="Inicjalizacja..."></span>
 
           <button id="openSettingsBtn" type="button" aria-label="Ustawienia" title="Ustawienia i narzędzia"
             class="hidden bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg h-9 w-8 sm:w-9 inline-flex items-center justify-center text-base leading-none shrink-0 transition">
@@ -550,45 +532,39 @@
           </button>
 
           <button id="openLoginBtn" type="button" aria-label="Zaloguj" title="Zaloguj PIN-em"
-            class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-stone-950 rounded-lg h-9 w-8 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 text-[13px] sm:text-sm font-extrabold whitespace-nowrap shrink-0 shadow-sm transition">
+            class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-stone-950 rounded-lg h-9 w-8 sm:w-9 lg:w-auto lg:px-3 inline-flex items-center justify-center gap-1.5 text-[13px] sm:text-sm font-extrabold whitespace-nowrap shrink-0 shadow-sm transition">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-[16px] h-[16px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="11" width="18" height="10" rx="2"/>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
-            <span class="hidden sm:inline">Zaloguj</span>
+            <span class="hidden lg:inline">Zaloguj</span>
           </button>
 
           <button id="logoutBtn" type="button" aria-label="Wyloguj" title="Wyloguj"
-            class="hidden bg-white/15 hover:bg-red-500/80 active:scale-95 text-white border border-white/25 rounded-lg h-9 w-8 sm:w-auto sm:px-2.5 inline-flex items-center justify-center gap-1 text-[13px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
+            class="hidden bg-white/15 hover:bg-red-500/80 active:scale-95 text-white border border-white/25 rounded-lg h-9 w-8 sm:w-9 lg:w-auto lg:px-2.5 inline-flex items-center justify-center gap-1 text-[13px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-[16px] h-[16px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
               <polyline points="16 17 21 12 16 7"/>
               <line x1="21" y1="12" x2="9" y2="12"/>
             </svg>
-            <span class="hidden sm:inline">Wyloguj</span>
+            <span class="hidden lg:inline">Wyloguj</span>
           </button>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Główna przestrzeń kalendarza -->
+  <!-- Główna przestrzeń kalendarza (bez legendy pod spodem — legenda jest w oknie Podsumowania) -->
   <main class="w-full px-1.5 sm:px-3 py-2 sm:py-3 max-w-full">
     <!-- Widok roczny -->
     <div id="yearView" class="year-scroll"></div>
 
     <!-- Widok miesięczny -->
     <div id="monthView" class="hidden bg-white border border-sandLine rounded-xl p-2 sm:p-3 shadow-sm"></div>
-
-    <!-- Legenda kolorów i licznik wolnych weekendów -->
-    <section class="mt-3 bg-white border border-sandLine rounded-xl p-3 sm:p-4 shadow-sm no-print">
-      <h2 id="legendTitle" class="text-xs sm:text-sm font-extrabold text-forest mb-2.5">Legenda kolorów i kodów zmian</h2>
-      <div id="legendGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 text-xs"></div>
-    </section>
   </main>
 
-  <!-- Okno Logo i instalacji aplikacji na telefonie (PWA — tryb pełnoekranowy bez paska przeglądarki) -->
-  <div id="installModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-[2px] overflow-y-auto p-3 sm:p-5 no-print" role="dialog" aria-modal="true" aria-label="Logo i instalacja aplikacji">
+  <!-- Okno instalacji aplikacji na telefonie i plików PWA (dostępne z Ustawień) -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-[2px] overflow-y-auto p-3 sm:p-5 no-print" role="dialog" aria-modal="true" aria-label="Instalacja aplikacji i pliki PWA">
     <div class="bg-white border border-sandLine rounded-2xl shadow-2xl w-full max-w-md mx-auto my-6 p-5 text-ink">
       <div class="flex items-center justify-between mb-4">
         <div>
@@ -668,24 +644,7 @@
   <div id="loginModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-label="Logowanie">
     <div class="bg-white border border-sandLine rounded-2xl shadow-2xl w-full max-w-sm p-5">
       <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2.5">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="w-8 h-8 rounded-lg shadow-sm shrink-0" aria-hidden="true">
-            <rect width="512" height="512" rx="112" fill="#2f5d50"/>
-            <rect x="82" y="108" width="348" height="312" rx="42" fill="#fdfbf7"/>
-            <path d="M82 150a42 42 0 0 1 42-42h264a42 42 0 0 1 42 42v44H82z" fill="#f59e0b"/>
-            <rect x="163" y="74" width="26" height="66" rx="13" fill="#fdfbf7" stroke="#78350f" stroke-width="8"/>
-            <rect x="323" y="74" width="26" height="66" rx="13" fill="#fdfbf7" stroke="#78350f" stroke-width="8"/>
-            <rect x="108" y="220" width="65" height="79" rx="14" fill="#93c5fd"/>
-            <rect x="185" y="220" width="65" height="79" rx="14" fill="#93c5fd"/>
-            <rect x="262" y="220" width="65" height="79" rx="14" fill="#f5eedc"/>
-            <rect x="339" y="220" width="65" height="79" rx="14" fill="#1d4ed8"/>
-            <rect x="108" y="315" width="65" height="79" rx="14" fill="#1d4ed8"/>
-            <rect x="185" y="315" width="65" height="79" rx="14" fill="#f5eedc"/>
-            <rect x="262" y="315" width="142" height="79" rx="18" fill="#fef9c3" stroke="#eab308" stroke-width="11"/>
-            <path d="m311 356 16 16 31-34" fill="none" stroke="#16a34a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <h2 class="text-lg font-extrabold text-ink">Logowanie</h2>
-        </div>
+        <h2 class="text-lg font-extrabold text-ink">Logowanie</h2>
         <button id="closeLoginBtn" type="button" aria-label="Zamknij"
           class="w-9 h-9 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold transition">✕</button>
       </div>
@@ -757,13 +716,17 @@
   <!-- Okno Ustawień i Narzędzi (WYŁĄCZNIE dla właściciela, wyraźne kontrastowe tło!) -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-stone-900/65 backdrop-blur-[2px] overflow-y-auto p-2.5 sm:p-5 no-print" role="dialog" aria-modal="true" aria-label="Ustawienia i narzędzia">
     <div class="max-w-4xl mx-auto bg-amber-50 border-2 border-amber-600/70 rounded-2xl shadow-2xl p-4 sm:p-6 my-4 text-stone-900">
-      <!-- Nagłówek ustawień z wyraźnym przyciskiem Pasek -->
+      <!-- Nagłówek ustawień z wyraźnymi przyciskami Pasek oraz Instalacja / PWA -->
       <div class="flex flex-wrap items-center gap-2 justify-between pb-3 mb-4 border-b border-amber-300">
         <div class="flex items-center gap-2.5 flex-wrap">
           <h2 class="text-lg sm:text-xl font-extrabold text-amber-950">Ustawienia i narzędzia</h2>
           <button id="openPayslipBtn" type="button"
             class="h-10 px-4 rounded-xl bg-forest hover:bg-forestDark active:scale-95 text-white font-bold text-sm shadow transition flex items-center gap-1.5">
             <span>📄</span><span>Pasek płacowy</span>
+          </button>
+          <button id="openInstallFromSettingsBtn" type="button"
+            class="h-10 px-3 rounded-xl bg-amber-200 hover:bg-amber-300 active:scale-95 text-amber-950 font-bold text-sm transition flex items-center gap-1.5" title="Instalacja aplikacji i pliki PWA">
+            <span>📲</span><span class="hidden sm:inline">Instalacja / PWA</span>
           </button>
         </div>
         <button id="closeSettingsBtn" type="button"
@@ -917,8 +880,8 @@
     </div>
   </div>
 
-  <!-- Okno Podsumowania miesiąca: URLOP i NADGODZINY (dostępne bez logowania, ZERO kwot i danych finansowych!) -->
-  <div id="summaryModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-[2px] overflow-y-auto p-2.5 sm:p-5 no-print" role="dialog" aria-modal="true" aria-label="Podsumowanie urlopu i nadgodzin">
+  <!-- Okno Podsumowania miesiąca: URLOP, NADGODZINY i LEGENDA (dostępne bez logowania, ZERO kwot!) -->
+  <div id="summaryModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-[2px] overflow-y-auto p-2.5 sm:p-5 no-print" role="dialog" aria-modal="true" aria-label="Podsumowanie urlopu, nadgodzin i legenda">
     <div class="max-w-2xl mx-auto bg-white border border-sandLine rounded-2xl shadow-2xl p-4 sm:p-6 my-4 text-ink">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-sandLine">
         <div class="flex items-center gap-2">
@@ -938,9 +901,41 @@
       <div id="summaryVacationBox" class="mb-4"></div>
       <div id="summaryStatsBox" class="mb-3"></div>
 
-      <p class="text-[11px] text-stone-500 text-center leading-relaxed border-t border-sandLine/70 pt-2.5">
+      <!-- Legenda kolorów przeniesiona z widoku głównego na dół okna Podsumowanie -->
+      <section class="mt-3 bg-stone-50/90 border border-sandLine rounded-xl p-3 sm:p-3.5">
+        <h3 id="legendTitle" class="text-xs sm:text-sm font-extrabold text-forest mb-2.5">Legenda kolorów i kodów zmian</h3>
+        <div id="legendGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+      </section>
+
+      <!-- Szybka instalacja PWA (widoczna wyłącznie gdy przeglądarka pozwala zainstalować aplikację jednym kliknięciem) -->
+      <button id="summaryQuickInstallBtn" type="button"
+        class="hidden w-full h-10 mt-3 rounded-xl bg-forest hover:bg-forestDark active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-sm transition items-center justify-center gap-2">
+        <span>📲</span><span>Zainstaluj aplikację na ekranie głównym</span>
+      </button>
+
+      <p class="text-[11px] text-stone-500 text-center leading-relaxed border-t border-sandLine/70 pt-2.5 mt-3">
         🔒 Widok bezpieczny — zawiera wyłącznie godziny, dni urlopu i wolne weekendy (zero kwot, stawek i danych finansowych).
       </p>
+    </div>
+  </div>
+
+  <!-- Okno wyboru kodu zmiany (otwierane z kwadratowego przycisku w górnym pasku) -->
+  <div id="codePickerModal" class="hidden fixed inset-0 z-[55] bg-stone-900/50 backdrop-blur-[1px] flex items-center justify-center p-3 no-print" role="dialog" aria-modal="true" aria-label="Wybór kodu zmiany">
+    <div class="bg-white border border-sandLine rounded-2xl shadow-2xl w-full max-w-sm p-3.5 sm:p-4 text-ink">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-forest leading-tight">Wybierz zmianę</h3>
+          <p id="codePickerDate" class="text-[11px] font-semibold text-stone-500"></p>
+        </div>
+        <button id="closeCodePickerBtn" type="button" aria-label="Zamknij wybór zmiany"
+          class="w-9 h-9 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold transition">✕</button>
+      </div>
+      <!-- Opcja przywrócenia automatycznego cyklu lub święta -->
+      <button id="codePickerAutoBtn" type="button" data-pick-code=""
+        class="w-full h-11 mb-2.5 px-3 rounded-xl border-2 border-dashed border-stone-300 hover:bg-stone-50 active:scale-[0.99] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-stone-700 transition">
+      </button>
+      <!-- Siatka kolorowych kafelków wyboru (układ 4 kolumn spójny z legendą) -->
+      <div id="codePickerGrid" class="grid grid-cols-4 gap-1.5 sm:gap-2"></div>
     </div>
   </div>
 
@@ -1210,6 +1205,7 @@
     let viewMonth = now.getMonth() + 1;
     let viewMode = "year";            // "year" | "month"
     let selectedDate = null;
+    let draftDayCode = "";            // "" = cykl/święto, lub wybrany kod zmiany z listy kwadratowego przycisku
     let payslipUnlocked = false;
     let summaryOpen = false;
     let confirmResolver = null;
@@ -2077,16 +2073,25 @@
       document.getElementById("openLoginBtn").classList.toggle("hidden", Boolean(currentRole));
       document.getElementById("logoutBtn").classList.toggle("hidden", !currentRole);
 
-      const codeSel = document.getElementById("dayCodeTop");
+      const codeBtn = document.getElementById("dayCodeBtn");
       const comInp = document.getElementById("dayCommentTop");
       const saveBtn = document.getElementById("saveDayTopBtn");
 
       if (currentRole) {
-        codeSel.classList.toggle("hidden", !isOwner);
+        if (isOwner) {
+          codeBtn.classList.remove("hidden");
+          codeBtn.classList.add("inline-flex");
+        } else {
+          codeBtn.classList.add("hidden");
+          codeBtn.classList.remove("inline-flex");
+          closeCodePicker();
+        }
         comInp.classList.remove("hidden");
         saveBtn.classList.remove("hidden");
       } else {
-        codeSel.classList.add("hidden");
+        codeBtn.classList.add("hidden");
+        codeBtn.classList.remove("inline-flex");
+        closeCodePicker();
         comInp.classList.add("hidden");
         saveBtn.classList.add("hidden");
       }
@@ -2099,7 +2104,7 @@
       const dot = document.getElementById("syncDot");
       if (dot) {
         dot.title = text;
-        dot.className = `w-2 h-2 rounded-full shrink-0 hidden sm:inline-block ${colorCls}`;
+        dot.className = `w-2 h-2 rounded-full shrink-0 hidden lg:inline-block ${colorCls}`;
       }
       const note = document.getElementById("loginSyncNote");
       if (note) note.textContent = text;
@@ -2110,13 +2115,16 @@
       document.getElementById("yearView").classList.toggle("hidden", viewMode !== "year");
       document.getElementById("monthView").classList.toggle("hidden", viewMode !== "month");
       document.getElementById("viewToggleBtn").innerHTML = viewMode === "year"
-        ? `<span class="sm:hidden">Mies.</span><span class="hidden sm:inline">Miesiąc</span>`
+        ? `<span class="lg:hidden">Mies.</span><span class="hidden lg:inline">Miesiąc</span>`
         : `Rok`;
 
       renderLegend();
       renderYear();
       renderMonth();
       renderRoleUI();
+      if (selectedDate && currentRole === "owner") {
+        updateDayCodeButton();
+      }
       if (summaryOpen) {
         renderSummaryModal();
       }
@@ -2130,6 +2138,7 @@
        ========================================================================= */
     function renderSummaryModal() {
       if (!summaryOpen) return;
+      renderLegend();
       const y = viewYear, m = viewMonth;
       const st = monthStats(y, m);
       const qb = quarterBreakdown(y, m);
@@ -2401,7 +2410,98 @@
       document.getElementById("settingsModal").classList.remove("hidden");
     }
 
-    function selectDay(ds) {
+    function updateDayCodeButton() {
+      const btn = document.getElementById("dayCodeBtn");
+      if (!btn || !selectedDate) return;
+      const isAuto = draftDayCode === "";
+      const displayCode = isAuto ? baseCode(selectedDate) : draftDayCode;
+      const meta = CODE_META[displayCode] || CODE_META["W"];
+      const accentCls = meta.extra ? "is-extra-shift" :
+        (["A10", "B10", "A8", "B8"].includes(displayCode) ? "is-short-shift" :
+        (displayCode === "UP" ? "is-planned-shift" : ""));
+      const sizeCls = displayCode.length >= 3
+        ? "text-[11px] tracking-tighter"
+        : (displayCode.length === 2 ? "text-[13px] tracking-tight" : "text-[15px]");
+      const borderCls = isAuto
+        ? "border-2 border-dashed border-stone-600/80"
+        : "border-2 border-amber-300 ring-1 ring-black/25";
+      const visibilityCls = currentRole === "owner" ? "inline-flex" : "hidden";
+
+      btn.className = `day-code-btn ${visibilityCls} relative w-9 h-9 rounded-lg shrink-0 items-center justify-center font-extrabold leading-none shadow-sm overflow-hidden active:scale-95 transition ${meta.bg} ${accentCls} ${borderCls} ${sizeCls}`;
+      btn.textContent = displayCode;
+      const hint = isAuto
+        ? `Zmiana: ${displayCode} (cykl / święto) — kliknij, aby zmienić`
+        : `Zmiana: ${displayCode} (ustawiona ręcznie) — kliknij, aby zmienić`;
+      btn.title = hint;
+      btn.setAttribute("aria-label", hint);
+    }
+
+    function openCodePicker() {
+      if (!selectedDate || currentRole !== "owner") return;
+      const y = selectedDate.slice(0, 4);
+      const m = selectedDate.slice(5, 7);
+      const d = selectedDate.slice(8, 10);
+      const autoCode = baseCode(selectedDate);
+      const autoMeta = CODE_META[autoCode] || CODE_META["W"];
+      const autoAccent = autoMeta.extra ? "is-extra-shift" :
+        (["A10", "B10", "A8", "B8"].includes(autoCode) ? "is-short-shift" :
+        (autoCode === "UP" ? "is-planned-shift" : ""));
+
+      document.getElementById("codePickerDate").textContent = `${d}.${m}.${y}`;
+
+      const autoBtn = document.getElementById("codePickerAutoBtn");
+      autoBtn.className = `w-full h-11 mb-2.5 px-3 rounded-xl border-2 border-dashed flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-stone-700 hover:bg-stone-50 active:scale-[0.99] transition ${draftDayCode === "" ? "border-slate-900 bg-stone-50 ring-1 ring-slate-900/20" : "border-stone-300"}`;
+      autoBtn.innerHTML = `
+        <span class="truncate">— Automatycznie (cykl / święto)</span>
+        <span class="day-code-btn relative inline-flex w-8 h-7 rounded-md border border-stone-300 font-extrabold text-[11px] shrink-0 items-center justify-center overflow-hidden ${autoMeta.bg} ${autoAccent}">${autoCode}</span>`;
+
+      const orderedCodes = ["A", "A+", "A10", "A8", "B", "B+", "B10", "B8", "W", "U", "UP", "188", "Ś", "CH"];
+      document.getElementById("codePickerGrid").innerHTML = orderedCodes.map((c) => {
+        const meta = CODE_META[c];
+        const accentCls = meta.extra ? "is-extra-shift" :
+          (["A10", "B10", "A8", "B8"].includes(c) ? "is-short-shift" :
+          (c === "UP" ? "is-planned-shift" : ""));
+        const isActive = draftDayCode === c;
+        const wideCls = (c === "Ś" || c === "CH")
+          ? "col-span-2 flex-row justify-center gap-2 px-2 py-2.5"
+          : "flex-col justify-center gap-0.5 py-2 px-1";
+        const activeCls = isActive
+          ? "ring-2 ring-slate-900 ring-offset-1 border-slate-900"
+          : "border-stone-300 hover:border-stone-500";
+        const codeSize = c.length >= 3 ? "text-sm tracking-tight" : "text-base";
+
+        return `<button type="button" data-pick-code="${c}" title="${esc(meta.label)}"
+          class="day-code-btn relative rounded-xl border flex items-center min-h-[54px] overflow-hidden active:scale-95 transition ${meta.bg} ${accentCls} ${wideCls} ${activeCls}">
+          <span class="font-extrabold leading-none ${codeSize}">${c}</span>
+          <span class="text-[10px] font-bold opacity-85 leading-tight truncate max-w-full">${esc(meta.tiny)}</span>
+        </button>`;
+      }).join("");
+
+      document.getElementById("dayCodeBtn").setAttribute("aria-expanded", "true");
+      document.getElementById("codePickerModal").classList.remove("hidden");
+    }
+
+    function closeCodePicker() {
+      const modal = document.getElementById("codePickerModal");
+      if (modal) modal.classList.add("hidden");
+      const btn = document.getElementById("dayCodeBtn");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    }
+
+    function closeDayEditor() {
+      selectedDate = null;
+      draftDayCode = "";
+      closeCodePicker();
+      applyCrosshairHighlight();
+      updateTopBarLayout();
+    }
+
+    function selectDay(ds, forceOpen = false) {
+      // Ponowne kliknięcie w ten sam dzień zamyka edycję bez potrzeby przycisku [✕] na pasku
+      if (!forceOpen && selectedDate === ds) {
+        closeDayEditor();
+        return;
+      }
       selectedDate = ds;
       applyCrosshairHighlight();
       updateTopBarLayout();
@@ -2413,8 +2513,8 @@
         `<span class="sm:hidden">${d}.${m}</span><span class="hidden sm:inline">${d}.${m}.${y}</span>`;
 
       if (currentRole === "owner") {
-        document.getElementById("dayCodeTop").value =
-          Object.prototype.hasOwnProperty.call(state.overrides, ds) ? state.overrides[ds] : "";
+        draftDayCode = Object.prototype.hasOwnProperty.call(state.overrides, ds) ? state.overrides[ds] : "";
+        updateDayCodeButton();
       }
       if (currentRole) {
         document.getElementById("dayCommentTop").value = state.comments[ds] || "";
@@ -2442,17 +2542,16 @@
       }
 
       if (currentRole === "owner") {
-        const val = document.getElementById("dayCodeTop").value;
-        if (val === "") delete state.overrides[ds];
-        else state.overrides[ds] = normalizeCode(val);
+        if (draftDayCode === "") delete state.overrides[ds];
+        else state.overrides[ds] = normalizeCode(draftDayCode);
         await savePublicSchedule();
       }
 
       await saveNotes();
       if (flagsChanged) await savePublicFlags();
 
+      closeDayEditor();
       renderAll();
-      selectDay(ds);
       showToast("Zapisano zmiany dnia.", "ok");
     }
 
@@ -2743,8 +2842,9 @@
           state.comments = {};
         }
         renderAll();
-        if (selectedDate) {
-          document.getElementById("dayCommentTop").value = state.comments[selectedDate] || "";
+        const comInp = document.getElementById("dayCommentTop");
+        if (selectedDate && comInp && document.activeElement !== comInp) {
+          comInp.value = state.comments[selectedDate] || "";
         }
       }, () => {
         showToast("Nie udało się odczytać komentarzy.", "warn");
@@ -2899,7 +2999,7 @@
           }
           attachAuthListeners(currentRole);
           renderSyncStatus("Zsynchronizowano", "bg-emerald-400");
-          if (selectedDate) selectDay(selectedDate);
+          if (selectedDate) selectDay(selectedDate, true);
           renderAll();
         });
       } catch (err) {
@@ -3044,10 +3144,14 @@
         renderAll();
       });
 
-      // Okno logo, instalacji PWA oraz pobierania wygenerowanych plików ikon / manifest / sw.js
-      document.getElementById("openInstallBtn").addEventListener("click", () => {
+      // Okno instalacji PWA oraz pobierania wygenerowanych plików (otwierane z Ustawień lub szybkiego przycisku w Podsumowaniu)
+      const openInstallModal = () => {
         document.getElementById("installModal").classList.remove("hidden");
         renderInstallPreview();
+      };
+      document.getElementById("openInstallFromSettingsBtn").addEventListener("click", () => {
+        document.getElementById("settingsModal").classList.add("hidden");
+        openInstallModal();
       });
       document.getElementById("closeInstallBtn").addEventListener("click", () => {
         document.getElementById("installModal").classList.add("hidden");
@@ -3055,7 +3159,7 @@
       document.getElementById("installModal").addEventListener("click", (e) => {
         if (e.target.id === "installModal") e.target.classList.add("hidden");
       });
-      document.getElementById("pwaInstallBtn").addEventListener("click", async () => {
+      const triggerPwaInstall = async () => {
         if (!deferredInstallPrompt) return;
         try {
           deferredInstallPrompt.prompt();
@@ -3068,7 +3172,9 @@
         }
         deferredInstallPrompt = null;
         updateInstallUI();
-      });
+      };
+      document.getElementById("pwaInstallBtn").addEventListener("click", triggerPwaInstall);
+      document.getElementById("summaryQuickInstallBtn").addEventListener("click", triggerPwaInstall);
       document.getElementById("dlIcon192Btn").addEventListener("click", (e) => {
         downloadIconPng(192, "rounded", "icon-192.png", e.currentTarget);
       });
@@ -3095,27 +3201,38 @@
         downloadAllPwaZip(e.currentTarget);
       });
 
-      // Kliknięcie dowolnego dnia w widoku rocznym lub miesięcznym
+      // Kliknięcie dowolnego dnia w widoku rocznym lub miesięcznym (kliknięcie w puste pole zamyka edytor)
       ["yearView", "monthView"].forEach((id) => {
         document.getElementById(id).addEventListener("click", (e) => {
           const cell = e.target.closest("[data-date]");
-          if (!cell) return;
+          if (!cell) {
+            if (e.target.closest(".is-empty")) closeDayEditor();
+            return;
+          }
           selectDay(cell.dataset.date);
         });
       });
 
-      // Edytor dnia w górnym pasku
+      // Edytor dnia w górnym pasku oraz lista wyboru kodu z kwadratowego przycisku
+      document.getElementById("dayCodeBtn").addEventListener("click", openCodePicker);
+      document.getElementById("closeCodePickerBtn").addEventListener("click", closeCodePicker);
+      document.getElementById("codePickerModal").addEventListener("click", (e) => {
+        if (e.target.id === "codePickerModal") {
+          closeCodePicker();
+          return;
+        }
+        const pick = e.target.closest("[data-pick-code]");
+        if (!pick) return;
+        draftDayCode = pick.dataset.pickCode;
+        updateDayCodeButton();
+        closeCodePicker();
+      });
       document.getElementById("saveDayTopBtn").addEventListener("click", () => saveDayTop());
       document.getElementById("dayCommentTop").addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
           saveDayTop();
         }
-      });
-      document.getElementById("cancelDayTopBtn").addEventListener("click", () => {
-        selectedDate = null;
-        applyCrosshairHighlight();
-        updateTopBarLayout();
       });
 
       // Logowanie / Wylogowanie
@@ -3137,14 +3254,14 @@
         currentRole = "owner";
         document.getElementById("loginModal").classList.add("hidden");
         renderAll();
-        if (selectedDate) selectDay(selectedDate);
+        if (selectedDate) selectDay(selectedDate, true);
         showToast("Tryb podglądu lokalnego: Właściciel", "info");
       });
       document.getElementById("demoWifeBtn").addEventListener("click", () => {
         currentRole = "wife";
         document.getElementById("loginModal").classList.add("hidden");
         renderAll();
-        if (selectedDate) selectDay(selectedDate);
+        if (selectedDate) selectDay(selectedDate, true);
         showToast("Tryb podglądu lokalnego: Partner", "info");
       });
 
@@ -3158,9 +3275,7 @@
           currentRole = null;
           renderAll();
         }
-        selectedDate = null;
-        applyCrosshairHighlight();
-        updateTopBarLayout();
+        closeDayEditor();
         showToast("Wylogowano.", "info");
       });
 
@@ -3289,10 +3404,18 @@
         if (selectedDate && viewMode === "year") applyCrosshairHighlight();
       });
 
-      // Klawisz Esc zamyka aktywne okna
+      // Klawisz Esc zamyka aktywne okna lub edytor dnia
       document.addEventListener("keydown", (e) => {
         if (e.key !== "Escape") return;
         if (!document.getElementById("confirmModal").classList.contains("hidden")) return finishConfirm(false);
+        if (!document.getElementById("codePickerModal").classList.contains("hidden")) return closeCodePicker();
+        const hadOpenModal =
+          !document.getElementById("summaryModal").classList.contains("hidden") ||
+          !document.getElementById("payslipModal").classList.contains("hidden") ||
+          !document.getElementById("settingsModal").classList.contains("hidden") ||
+          !document.getElementById("loginModal").classList.contains("hidden") ||
+          !document.getElementById("partnerPinModal").classList.contains("hidden") ||
+          !document.getElementById("installModal").classList.contains("hidden");
         summaryOpen = false;
         payslipUnlocked = false;
         document.getElementById("summaryModal").classList.add("hidden");
@@ -3301,6 +3424,7 @@
         document.getElementById("loginModal").classList.add("hidden");
         document.getElementById("partnerPinModal").classList.add("hidden");
         document.getElementById("installModal").classList.add("hidden");
+        if (!hadOpenModal && selectedDate) closeDayEditor();
       });
     }
 
@@ -3412,6 +3536,47 @@ self.addEventListener("fetch", (event) => {
 });
 `;
 
+    const PWA_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#35695a"/>
+      <stop offset="100%" stop-color="#1c3b32"/>
+    </linearGradient>
+    <linearGradient id="hdrGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <clipPath id="outerClip"><rect width="512" height="512" rx="112"/></clipPath>
+    <clipPath id="cardClip"><rect x="82" y="108" width="348" height="312" rx="42"/></clipPath>
+  </defs>
+  <g clip-path="url(#outerClip)">
+    <rect width="512" height="512" fill="url(#bgGrad)"/>
+    <rect x="82" y="108" width="348" height="312" rx="42" fill="#fdfbf7"/>
+    <g clip-path="url(#cardClip)">
+      <rect x="82" y="108" width="348" height="86" fill="url(#hdrGrad)"/>
+      <rect x="82" y="108" width="348" height="18" fill="#ffffff" fill-opacity="0.2"/>
+      <rect x="82" y="190" width="348" height="4" fill="#78350f" fill-opacity="0.2"/>
+    </g>
+    <rect x="163" y="74" width="26" height="66" rx="13" fill="#fdfbf7" stroke="#78350f" stroke-width="8"/>
+    <rect x="323" y="74" width="26" height="66" rx="13" fill="#fdfbf7" stroke="#78350f" stroke-width="8"/>
+    <rect x="108" y="220" width="65" height="79" rx="14" fill="#93c5fd"/>
+    <text x="140.5" y="261.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, sans-serif" font-size="44" font-weight="800" fill="#0f3b6d">A</text>
+    <rect x="185" y="220" width="65" height="79" rx="14" fill="#93c5fd"/>
+    <text x="217.5" y="261.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, sans-serif" font-size="44" font-weight="800" fill="#0f3b6d">A</text>
+    <rect x="262" y="220" width="65" height="79" rx="14" fill="#f5eedc"/>
+    <circle cx="294.5" cy="259.5" r="9" fill="#a8a29e"/>
+    <rect x="339" y="220" width="65" height="79" rx="14" fill="#1d4ed8"/>
+    <text x="371.5" y="261.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, sans-serif" font-size="44" font-weight="800" fill="#ffffff">B</text>
+    <rect x="108" y="315" width="65" height="79" rx="14" fill="#1d4ed8"/>
+    <text x="140.5" y="356.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, sans-serif" font-size="44" font-weight="800" fill="#ffffff">B</text>
+    <rect x="185" y="315" width="65" height="79" rx="14" fill="#f5eedc"/>
+    <circle cx="217.5" cy="354.5" r="9" fill="#a8a29e"/>
+    <rect x="262" y="315" width="142" height="79" rx="18" fill="#fef9c3" stroke="#eab308" stroke-width="11"/>
+    <path d="M311 356 L327 372 L358 338" fill="none" stroke="#16a34a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
+`;
+
     let deferredInstallPrompt = null;
 
     function roundedRectPath(ctx, x, y, w, h, r) {
@@ -3428,115 +3593,301 @@ self.addEventListener("fetch", (event) => {
       ctx.closePath();
     }
 
-    function drawAppLogoToCanvas(canvas, variant = "rounded") {
-      const size = canvas.width;
+    // Rysuje ostre logo w dowolnej rozdzielczości (wariant: "rounded", "full" dla iOS, "maskable" dla Androida)
+    function drawBrandIcon(canvas, mode = "rounded") {
+      const s = canvas.width;
       const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, size, size);
+      ctx.clearRect(0, 0, s, s);
       ctx.save();
-      ctx.scale(size / 512, size / 512);
 
-      if (variant === "rounded") {
-        roundedRectPath(ctx, 0, 0, 512, 512, 112);
+      if (mode === "rounded") {
+        roundedRectPath(ctx, 0, 0, s, s, s * (112 / 512));
         ctx.clip();
       }
-      const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
-      bgGrad.addColorStop(0, "#35695a");
-      bgGrad.addColorStop(1, "#1c3b32");
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, 512, 512);
 
-      const glow = ctx.createRadialGradient(110, 90, 20, 110, 90, 320);
-      glow.addColorStop(0, "rgba(255, 255, 255, 0.13)");
-      glow.addColorStop(1, "rgba(255, 255, 255, 0)");
+      // Głębokie tło w kolorze leśnej zieleni z delikatnym połyskiem
+      const bg = ctx.createLinearGradient(0, 0, s, s);
+      bg.addColorStop(0, "#35695a");
+      bg.addColorStop(1, "#1c3b32");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, s, s);
+
+      const glow = ctx.createRadialGradient(s * 0.22, s * 0.18, 0, s * 0.22, s * 0.18, s * 0.65);
+      glow.addColorStop(0, "rgba(255,255,255,0.14)");
+      glow.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillRect(0, 0, s, s);
 
-      if (variant === "maskable") {
-        ctx.translate(256, 256);
-        ctx.scale(0.72, 0.72);
-        ctx.translate(-256, -256);
-      } else if (variant === "full") {
-        ctx.translate(256, 256);
-        ctx.scale(0.88, 0.88);
-        ctx.translate(-256, -256);
+      // Bezpieczny margines dla ikon okrągłych / adaptive icon (Android)
+      if (mode === "maskable") {
+        ctx.translate(s * 0.12, s * 0.12);
+        ctx.scale(0.76, 0.76);
       }
 
+      const u = s / 512;
+
+      // Kartka kalendarza z miękkim cieniem
       ctx.save();
-      ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
-      ctx.shadowBlur = 24;
-      ctx.shadowOffsetY = 12;
-      roundedRectPath(ctx, 82, 108, 348, 312, 42);
+      ctx.shadowColor = "rgba(0,0,0,0.28)";
+      ctx.shadowBlur = 22 * u;
+      ctx.shadowOffsetY = 12 * u;
+      roundedRectPath(ctx, 82 * u, 108 * u, 348 * u, 312 * u, 42 * u);
       ctx.fillStyle = "#fdfbf7";
       ctx.fill();
       ctx.restore();
 
+      // Bursztynowy nagłówek kartki
       ctx.save();
-      roundedRectPath(ctx, 82, 108, 348, 312, 42);
+      roundedRectPath(ctx, 82 * u, 108 * u, 348 * u, 312 * u, 42 * u);
       ctx.clip();
-      const hdrGrad = ctx.createLinearGradient(82, 108, 430, 194);
-      hdrGrad.addColorStop(0, "#fbbf24");
-      hdrGrad.addColorStop(1, "#d97706");
-      ctx.fillStyle = hdrGrad;
-      ctx.fillRect(82, 108, 348, 86);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
-      ctx.fillRect(82, 108, 348, 18);
-      ctx.fillStyle = "rgba(120, 53, 15, 0.2)";
-      ctx.fillRect(82, 190, 348, 4);
+      const hdr = ctx.createLinearGradient(82 * u, 108 * u, 430 * u, 108 * u);
+      hdr.addColorStop(0, "#fbbf24");
+      hdr.addColorStop(1, "#d97706");
+      ctx.fillStyle = hdr;
+      ctx.fillRect(82 * u, 108 * u, 348 * u, 86 * u);
+      ctx.fillStyle = "rgba(255,255,255,0.2)";
+      ctx.fillRect(82 * u, 108 * u, 348 * u, 18 * u);
+      ctx.fillStyle = "rgba(120,53,15,0.22)";
+      ctx.fillRect(82 * u, 190 * u, 348 * u, 4 * u);
       ctx.restore();
 
-      [163, 323].forEach((rx) => {
-        roundedRectPath(ctx, rx, 74, 26, 66, 13);
+      // Uchwyty spirali kalendarza
+      [163, 323].forEach((bx) => {
+        roundedRectPath(ctx, bx * u, 74 * u, 26 * u, 66 * u, 13 * u);
         ctx.fillStyle = "#fdfbf7";
         ctx.fill();
-        ctx.lineWidth = 8;
+        ctx.lineWidth = 8 * u;
         ctx.strokeStyle = "#78350f";
         ctx.stroke();
       });
 
-      const drawTile = (x, y, w, h, bg, txt, txtColor) => {
-        roundedRectPath(ctx, x, y, w, h, 14);
-        ctx.fillStyle = bg;
+      // Pomocnik kafelka zmiany
+      const tile = (x, y, w, h, fill, letter, txtColor) => {
+        roundedRectPath(ctx, x * u, y * u, w * u, h * u, 14 * u);
+        ctx.fillStyle = fill;
         ctx.fill();
-        if (txt === "dot") {
-          ctx.beginPath();
-          ctx.arc(x + w / 2, y + h / 2, 9, 0, Math.PI * 2);
-          ctx.fillStyle = "#a8a29e";
-          ctx.fill();
-        } else if (txt) {
+        if (letter) {
           ctx.fillStyle = txtColor;
-          ctx.font = "800 44px Inter, system-ui, -apple-system, sans-serif";
+          ctx.font = `800 ${44 * u}px Inter, system-ui, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(txt, x + w / 2, y + h / 2 + 2);
+          ctx.fillText(letter, (x + w / 2) * u, (y + h / 2 + 2) * u);
         }
       };
 
-      drawTile(108, 220, 65, 79, "#93c5fd", "A", "#0f3b6d");
-      drawTile(185, 220, 65, 79, "#93c5fd", "A", "#0f3b6d");
-      drawTile(262, 220, 65, 79, "#f5eedc", "dot", null);
-      drawTile(339, 220, 65, 79, "#1d4ed8", "B", "#ffffff");
+      // Rząd 1: A, A, W (kremowy), B
+      tile(108, 220, 65, 79, "#93c5fd", "A", "#0f3b6d");
+      tile(185, 220, 65, 79, "#93c5fd", "A", "#0f3b6d");
+      tile(262, 220, 65, 79, "#f5eedc", null, null);
+      ctx.beginPath();
+      ctx.arc(294.5 * u, 259.5 * u, 9 * u, 0, Math.PI * 2);
+      ctx.fillStyle = "#a8a29e";
+      ctx.fill();
+      tile(339, 220, 65, 79, "#1d4ed8", "B", "#ffffff");
 
-      drawTile(108, 315, 65, 79, "#1d4ed8", "B", "#ffffff");
-      drawTile(185, 315, 65, 79, "#f5eedc", "dot", null);
+      // Rząd 2: B, W (kremowy), cały wolny weekend w żółtej ramce z zielonym haczykiem
+      tile(108, 315, 65, 79, "#1d4ed8", "B", "#ffffff");
+      tile(185, 315, 65, 79, "#f5eedc", null, null);
+      ctx.beginPath();
+      ctx.arc(217.5 * u, 354.5 * u, 9 * u, 0, Math.PI * 2);
+      ctx.fillStyle = "#a8a29e";
+      ctx.fill();
 
-      roundedRectPath(ctx, 262, 315, 142, 79, 18);
+      roundedRectPath(ctx, 262 * u, 315 * u, 142 * u, 79 * u, 18 * u);
       ctx.fillStyle = "#fef9c3";
       ctx.fill();
-      ctx.lineWidth = 11;
+      ctx.lineWidth = 11 * u;
       ctx.strokeStyle = "#eab308";
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.moveTo(311, 356);
-      ctx.lineTo(327, 372);
-      ctx.lineTo(358, 338);
-      ctx.lineWidth = 12;
+      ctx.moveTo(311 * u, 356 * u);
+      ctx.lineTo(327 * u, 372 * u);
+      ctx.lineTo(358 * u, 338 * u);
+      ctx.lineWidth = 12 * u;
+      ctx.strokeStyle = "#16a34a";
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.strokeStyle = "#16a34a";
       ctx.stroke();
 
       ctx.restore();
+    }
+
+    function markBtnDownloaded(btn) {
+      if (!btn) return;
+      const tick = btn.querySelector(".dl-check");
+      if (tick) tick.classList.remove("hidden");
+    }
+
+    function triggerDownloadBlob(blob, filename, btn) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      markBtnDownloaded(btn);
+      showToast(`Pobrano ${filename}`, "ok");
+    }
+
+    function renderIconBlob(size, mode) {
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      drawBrandIcon(c, mode);
+      return new Promise((resolve) => c.toBlob(resolve, "image/png"));
+    }
+
+    async function downloadIconPng(size, mode, filename, btn) {
+      const blob = await renderIconBlob(size, mode);
+      if (!blob) {
+        showToast("Nie udało się wygenerować ikony.", "err");
+        return;
+      }
+      triggerDownloadBlob(blob, filename, btn);
+    }
+
+    // Minimalistyczny generator archiwum ZIP (metoda STORE bez zależności zewnętrznych)
+    const ZIP_CRC_TABLE = (() => {
+      const tbl = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        tbl[i] = c >>> 0;
+      }
+      return tbl;
+    })();
+
+    function crc32Bytes(bytes) {
+      let crc = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = ZIP_CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function buildZipBlob(entries) {
+      const enc = new TextEncoder();
+      const dt = new Date();
+      const dosTime = ((dt.getHours() & 31) << 11) | ((dt.getMinutes() & 63) << 5) | ((dt.getSeconds() >> 1) & 31);
+      const dosDate = (((dt.getFullYear() - 1980) & 127) << 9) | (((dt.getMonth() + 1) & 15) << 5) | (dt.getDate() & 31);
+
+      const locals = [];
+      const centrals = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = enc.encode(entry.name);
+        const data = entry.data;
+        const crc = crc32Bytes(data);
+
+        const lfh = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(lfh.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        lfh.set(nameBytes, 30);
+        locals.push(lfh, data);
+
+        const cdh = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(cdh.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        cdh.set(nameBytes, 46);
+        centrals.push(cdh);
+
+        offset += lfh.length + data.length;
+      }
+
+      const cdSize = centrals.reduce((acc, a) => acc + a.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...locals, ...centrals, eocd], { type: "application/zip" });
+    }
+
+    async function downloadAllPwaZip(btn) {
+      const origHtml = btn ? btn.innerHTML : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span>⏳</span><span>Pakowanie plików do ZIP…</span>`;
+      }
+      try {
+        const enc = new TextEncoder();
+        const [b192, b512, bMask, bApple] = await Promise.all([
+          renderIconBlob(192, "rounded"),
+          renderIconBlob(512, "rounded"),
+          renderIconBlob(512, "maskable"),
+          renderIconBlob(180, "full")
+        ]);
+        const entries = [
+          { name: "icon-192.png", data: new Uint8Array(await b192.arrayBuffer()) },
+          { name: "icon-512.png", data: new Uint8Array(await b512.arrayBuffer()) },
+          { name: "icon-maskable-512.png", data: new Uint8Array(await bMask.arrayBuffer()) },
+          { name: "apple-touch-icon.png", data: new Uint8Array(await bApple.arrayBuffer()) },
+          { name: "manifest.json", data: enc.encode(JSON.stringify(PWA_MANIFEST_OBJ, null, 2) + "\n") },
+          { name: "sw.js", data: enc.encode(PWA_SW_CODE) },
+          { name: "icon.svg", data: enc.encode(PWA_ICON_SVG) }
+        ];
+
+        // Dołącza też aktualny plik index.html wyłącznie gdy strona działa pod HTTP(S) i jest pełnym źródłem aplikacji
+        if (location.protocol === "https:" || location.protocol === "http:") {
+          try {
+            const resp = await fetch("./index.html", { cache: "no-store" });
+            if (resp.ok) {
+              const htmlText = await resp.text();
+              if (htmlText.includes("FIREBASE_CONFIG_V2") && htmlText.includes("<!DOCTYPE html>")) {
+                entries.unshift({ name: "index.html", data: enc.encode(htmlText) });
+              }
+            }
+          } catch (e) {}
+        }
+
+        const zipBlob = buildZipBlob(entries);
+        triggerDownloadBlob(zipBlob, "harmonogram-pwa.zip", null);
+        ["dlIcon192Btn", "dlIcon512Btn", "dlIconMaskBtn", "dlAppleIconBtn", "dlManifestBtn", "dlSwBtn", "dlIconSvgBtn"]
+          .forEach((id) => markBtnDownloaded(document.getElementById(id)));
+      } catch (err) {
+        showToast("Nie udało się utworzyć paczki ZIP.", "err");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }
     }
 
     function isStandaloneMode() {
@@ -3546,6 +3897,16 @@ self.addEventListener("fetch", (event) => {
     function updateInstallUI() {
       const btn = document.getElementById("pwaInstallBtn");
       const statusEl = document.getElementById("pwaStatusNote");
+      const sumQuickBtn = document.getElementById("summaryQuickInstallBtn");
+      if (sumQuickBtn) {
+        if (!isStandaloneMode() && deferredInstallPrompt) {
+          sumQuickBtn.classList.remove("hidden");
+          sumQuickBtn.classList.add("flex");
+        } else {
+          sumQuickBtn.classList.add("hidden");
+          sumQuickBtn.classList.remove("flex");
+        }
+      }
       if (!btn || !statusEl) return;
 
       if (isStandaloneMode()) {
@@ -3570,284 +3931,14 @@ self.addEventListener("fetch", (event) => {
     }
 
     function renderInstallPreview() {
-      const cv = document.getElementById("logoPreviewCanvas");
-      if (cv) drawAppLogoToCanvas(cv, "rounded");
-      const cvMask = document.getElementById("logoMaskPreviewCanvas");
-      if (cvMask) drawAppLogoToCanvas(cvMask, "maskable");
+      const c1 = document.getElementById("logoPreviewCanvas");
+      const c2 = document.getElementById("logoMaskPreviewCanvas");
+      if (c1) drawBrandIcon(c1, "rounded");
+      if (c2) drawBrandIcon(c2, "maskable");
       updateInstallUI();
     }
 
-    function triggerDownloadBlob(blob, filename, btnEl) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        a.remove();
-        URL.revokeObjectURL(url);
-      }, 300);
-      if (btnEl) {
-        const mark = btnEl.querySelector(".dl-check");
-        if (mark) mark.classList.remove("hidden");
-      }
-      showToast(`Pobrano: ${filename}`, "ok");
-    }
-
-    function downloadIconPng(size, variant, filename, btnEl) {
-      const cv = document.createElement("canvas");
-      cv.width = size;
-      cv.height = size;
-      drawAppLogoToCanvas(cv, variant);
-      cv.toBlob((blob) => {
-        if (!blob) {
-          showToast("Nie udało się wygenerować pliku PNG.", "err");
-          return;
-        }
-        triggerDownloadBlob(blob, filename, btnEl);
-      }, "image/png");
-    }
-
-    // Wektorowe logo aplikacji (identyczne jak plik icon.svg) dołączane do paczki ZIP
-    const PWA_ICON_SVG = `<!-- Wektorowe logo aplikacji Harmonogram Zmian (spójne z paletą kalendarza: A/B niebieskie, W kremowe, wolny weekend w żółtej ramce) -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Logo Harmonogram Zmian">
-  <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#35695a"/>
-      <stop offset="100%" stop-color="#1c3b32"/>
-    </linearGradient>
-    <radialGradient id="glowGrad" cx="22%" cy="18%" r="62%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="hdrGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#d97706"/>
-    </linearGradient>
-    <clipPath id="outerClip">
-      <rect width="512" height="512" rx="112"/>
-    </clipPath>
-    <clipPath id="cardClip">
-      <rect x="82" y="108" width="348" height="312" rx="42"/>
-    </clipPath>
-    <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="140%">
-      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000000" flood-opacity="0.28"/>
-    </filter>
-  </defs>
-  <g clip-path="url(#outerClip)">
-    <rect width="512" height="512" fill="url(#bgGrad)"/>
-    <rect width="512" height="512" fill="url(#glowGrad)"/>
-    <g filter="url(#cardShadow)">
-      <rect x="82" y="108" width="348" height="312" rx="42" fill="#fdfbf7"/>
-    </g>
-    <g clip-path="url(#cardClip)">
-      <rect x="82" y="108" width="348" height="86" fill="url(#hdrGrad)"/>
-      <rect x="82" y="108" width="348" height="18" fill="#ffffff" fill-opacity="0.2"/>
-      <rect x="82" y="190" width="348" height="4" fill="#78350f" fill-opacity="0.2"/>
-    </g>
-    <rect x="163" y="74" width="26" height="66" rx="13" fill="#fdfbf7" stroke="#78350f" stroke-width="8"/>
-    <rect x="323" y="74" width="26" height="66" rx="13" fill="#fdfbf7" stroke="#78350f" stroke-width="8"/>
-    <rect x="108" y="220" width="65" height="79" rx="14" fill="#93c5fd"/>
-    <text x="140.5" y="261.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="44" font-weight="800" fill="#0f3b6d">A</text>
-    <rect x="185" y="220" width="65" height="79" rx="14" fill="#93c5fd"/>
-    <text x="217.5" y="261.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="44" font-weight="800" fill="#0f3b6d">A</text>
-    <rect x="262" y="220" width="65" height="79" rx="14" fill="#f5eedc"/>
-    <circle cx="294.5" cy="259.5" r="9" fill="#a8a29e"/>
-    <rect x="339" y="220" width="65" height="79" rx="14" fill="#1d4ed8"/>
-    <text x="371.5" y="261.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="44" font-weight="800" fill="#ffffff">B</text>
-    <rect x="108" y="315" width="65" height="79" rx="14" fill="#1d4ed8"/>
-    <text x="140.5" y="356.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="44" font-weight="800" fill="#ffffff">B</text>
-    <rect x="185" y="315" width="65" height="79" rx="14" fill="#f5eedc"/>
-    <circle cx="217.5" cy="354.5" r="9" fill="#a8a29e"/>
-    <rect x="262" y="315" width="142" height="79" rx="18" fill="#fef9c3" stroke="#eab308" stroke-width="11"/>
-    <path d="M311 356 L327 372 L358 338" fill="none" stroke="#16a34a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-</svg>
-`;
-
-    // Tablica CRC-32 (IEEE 802.3) dla bezbibliotecznego pakowania ZIP (metoda STORE)
-    const CRC32_TABLE = (() => {
-      const table = new Uint32Array(256);
-      for (let i = 0; i < 256; i++) {
-        let c = i;
-        for (let j = 0; j < 8; j++) {
-          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-        }
-        table[i] = c >>> 0;
-      }
-      return table;
-    })();
-
-    function crc32Bytes(bytes) {
-      let crc = 0xffffffff;
-      for (let i = 0; i < bytes.length; i++) {
-        crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
-      }
-      return (crc ^ 0xffffffff) >>> 0;
-    }
-
-    // Buduje standardowe archiwum ZIP (STORE / bez kompresji, UTF-8, kompatybilne z Windows/ChromeOS/macOS/Android/iOS)
-    function buildZipBlob(files) {
-      const enc = new TextEncoder();
-      const dt = new Date();
-      const dosTime = ((dt.getHours() & 0x1f) << 11) | ((dt.getMinutes() & 0x3f) << 5) | ((dt.getSeconds() >> 1) & 0x1f);
-      const dosDate = (((Math.max(1980, dt.getFullYear()) - 1980) & 0x7f) << 9) | (((dt.getMonth() + 1) & 0x0f) << 5) | (dt.getDate() & 0x1f);
-
-      const localParts = [];
-      const centralParts = [];
-      let offset = 0;
-      let centralSize = 0;
-
-      for (const file of files) {
-        const nameBytes = enc.encode(file.name);
-        const data = file.data;
-        const crc = crc32Bytes(data);
-
-        // Nagłówek lokalny pliku (30 B + nazwa)
-        const lh = new Uint8Array(30 + nameBytes.length);
-        const lv = new DataView(lh.buffer);
-        lv.setUint32(0, 0x04034b50, true);
-        lv.setUint16(4, 20, true);
-        lv.setUint16(6, 0x0800, true); // flaga UTF-8
-        lv.setUint16(8, 0, true);      // STORE (brak kompresji)
-        lv.setUint16(10, dosTime, true);
-        lv.setUint16(12, dosDate, true);
-        lv.setUint32(14, crc, true);
-        lv.setUint32(18, data.length, true);
-        lv.setUint32(22, data.length, true);
-        lv.setUint16(26, nameBytes.length, true);
-        lv.setUint16(28, 0, true);
-        lh.set(nameBytes, 30);
-
-        // Nagłówek katalogu centralnego (46 B + nazwa)
-        const ch = new Uint8Array(46 + nameBytes.length);
-        const cv = new DataView(ch.buffer);
-        cv.setUint32(0, 0x02014b50, true);
-        cv.setUint16(4, 20, true);
-        cv.setUint16(6, 20, true);
-        cv.setUint16(8, 0x0800, true);
-        cv.setUint16(10, 0, true);
-        cv.setUint16(12, dosTime, true);
-        cv.setUint16(14, dosDate, true);
-        cv.setUint32(16, crc, true);
-        cv.setUint32(20, data.length, true);
-        cv.setUint32(24, data.length, true);
-        cv.setUint16(28, nameBytes.length, true);
-        cv.setUint16(30, 0, true);
-        cv.setUint16(32, 0, true);
-        cv.setUint16(34, 0, true);
-        cv.setUint16(36, 0, true);
-        cv.setUint32(38, 0, true);
-        cv.setUint32(42, offset, true);
-        ch.set(nameBytes, 46);
-
-        localParts.push(lh, data);
-        centralParts.push(ch);
-        offset += lh.length + data.length;
-        centralSize += ch.length;
-      }
-
-      // Rekord końca katalogu centralnego (EOCD, 22 B)
-      const eocd = new Uint8Array(22);
-      const ev = new DataView(eocd.buffer);
-      ev.setUint32(0, 0x06054b50, true);
-      ev.setUint16(4, 0, true);
-      ev.setUint16(6, 0, true);
-      ev.setUint16(8, files.length, true);
-      ev.setUint16(10, files.length, true);
-      ev.setUint32(12, centralSize, true);
-      ev.setUint32(16, offset, true);
-      ev.setUint16(20, 0, true);
-
-      return new Blob([...localParts, ...centralParts, eocd], { type: "application/zip" });
-    }
-
-    // Renderuje pojedynczą ikonę PNG na canvas i zwraca jako Uint8Array
-    function canvasPngBytes(size, variant) {
-      return new Promise((resolve, reject) => {
-        const cv = document.createElement("canvas");
-        cv.width = size;
-        cv.height = size;
-        drawAppLogoToCanvas(cv, variant);
-        cv.toBlob(async (blob) => {
-          if (!blob) {
-            reject(new Error("Nie udało się wygenerować pliku PNG."));
-            return;
-          }
-          try {
-            const buf = await blob.arrayBuffer();
-            resolve(new Uint8Array(buf));
-          } catch (err) {
-            reject(err);
-          }
-        }, "image/png");
-      });
-    }
-
-    // Pakuje wszystkie pliki PWA (+ czysty index.html, gdy strona działa na HTTP/HTTPS) do jednego ZIP-a
-    async function downloadAllPwaZip(btnEl) {
-      const origHtml = btnEl ? btnEl.innerHTML : "";
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.innerHTML = "<span>⏳</span><span>Generowanie archiwum ZIP…</span>";
-      }
-      try {
-        const enc = new TextEncoder();
-        const [png192, png512, pngMask, pngApple] = await Promise.all([
-          canvasPngBytes(192, "rounded"),
-          canvasPngBytes(512, "rounded"),
-          canvasPngBytes(512, "maskable"),
-          canvasPngBytes(180, "full")
-        ]);
-
-        const files = [
-          { name: "icon-192.png", data: png192 },
-          { name: "icon-512.png", data: png512 },
-          { name: "icon-maskable-512.png", data: pngMask },
-          { name: "apple-touch-icon.png", data: pngApple },
-          { name: "manifest.json", data: enc.encode(JSON.stringify(PWA_MANIFEST_OBJ, null, 2) + "\n") },
-          { name: "sw.js", data: enc.encode(PWA_SW_CODE) },
-          { name: "icon.svg", data: enc.encode(PWA_ICON_SVG) }
-        ];
-
-        // Dołącza czysty plik źródłowy index.html tylko gdy jest dostępny przez HTTP(S) (nie nadpisuje zmutowanym DOM)
-        let includedIndex = false;
-        if (location.protocol === "https:" || location.protocol === "http:") {
-          try {
-            const res = await fetch("./index.html", { cache: "no-store" });
-            if (res.ok) {
-              const htmlText = await res.text();
-              if (htmlText.includes("<!DOCTYPE html>") && htmlText.includes("FIREBASE_CONFIG_V2")) {
-                files.unshift({ name: "index.html", data: enc.encode(htmlText) });
-                includedIndex = true;
-              }
-            }
-          } catch (fetchErr) {
-            // W trybie offline lub podglądu iframe pomijamy index.html
-          }
-        }
-
-        const zipBlob = buildZipBlob(files);
-        triggerDownloadBlob(zipBlob, "harmonogram-pwa.zip", null);
-        document.querySelectorAll("#installModal .dl-check").forEach((m) => m.classList.remove("hidden"));
-        showToast(
-          includedIndex
-            ? "Pobrano harmonogram-pwa.zip (8 plików — z index.html)."
-            : "Pobrano harmonogram-pwa.zip (7 plików PWA — index.html zapisz z edytora).",
-          "ok"
-        );
-      } catch (err) {
-        showToast("Nie udało się utworzyć archiwum ZIP. Pobierz pliki pojedynczo.", "err");
-      } finally {
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.innerHTML = origHtml;
-        }
-      }
-    }
-
-    function initPwa() {
+    function initPWA() {
       window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
@@ -3856,33 +3947,23 @@ self.addEventListener("fetch", (event) => {
       window.addEventListener("appinstalled", () => {
         deferredInstallPrompt = null;
         updateInstallUI();
-        showToast("Aplikacja Harmonogram została zainstalowana!", "ok");
+        showToast("Harmonogram został zainstalowany na urządzeniu.", "ok");
       });
 
-      const canRegisterSw =
-        "serviceWorker" in navigator &&
-        ((location.protocol === "https:" && !location.hostname.includes("googleusercontent")) ||
-          location.hostname === "localhost" ||
-          location.hostname === "127.0.0.1");
-      if (canRegisterSw) {
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
         navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
       }
-
-      renderInstallPreview();
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => renderInstallPreview()).catch(() => {});
-      }
+      updateInstallUI();
     }
 
     /* =========================================================================
        14. START APLIKACJI (render najpierw, Firebase bezpiecznie w tle)
        ========================================================================= */
-    fillCodeSelect(document.getElementById("dayCodeTop"), true);
     fillCodeSelect(document.getElementById("rangeCode"), true);
     renderLegend();
-    bindEvents();
     renderAll();
-    initPwa();
+    bindEvents();
+    initPWA();
     initFirebase();
   </script>
 </body>
