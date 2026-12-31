@@ -9,6 +9,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Harmonogram">
   <title>Harmonogram</title>
+  <!-- Manifest PWA i ikony aplikacji (pełny ekran bez okna przeglądarki na telefonie) -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232f5d50'/%3E%3Crect x='82' y='108' width='348' height='312' rx='42' fill='%23fdfbf7'/%3E%3Cpath d='M82 150a42 42 0 0 1 42-42h264a42 42 0 0 1 42 42v44H82z' fill='%23f59e0b'/%3E%3Crect x='163' y='74' width='26' height='66' rx='13' fill='%23fdfbf7' stroke='%2378350f' stroke-width='8'/%3E%3Crect x='323' y='74' width='26' height='66' rx='13' fill='%23fdfbf7' stroke='%2378350f' stroke-width='8'/%3E%3Crect x='108' y='220' width='65' height='79' rx='14' fill='%2393c5fd'/%3E%3Crect x='185' y='220' width='65' height='79' rx='14' fill='%2393c5fd'/%3E%3Crect x='262' y='220' width='65' height='79' rx='14' fill='%23f5eedc'/%3E%3Crect x='339' y='220' width='65' height='79' rx='14' fill='%231d4ed8'/%3E%3Crect x='108' y='315' width='65' height='79' rx='14' fill='%231d4ed8'/%3E%3Crect x='185' y='315' width='65' height='79' rx='14' fill='%23f5eedc'/%3E%3Crect x='262' y='315' width='142' height='79' rx='18' fill='%23fef9c3' stroke='%23eab308' stroke-width='11'/%3E%3Cpath d='m311 356 16 16 31-34' fill='none' stroke='%2316a34a' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <!-- Czcionka Inter dla maksymalnej czytelności na telefonie i komputerze -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,6 +59,7 @@
       border: 1px solid #d6ccba;
       border-radius: 12px;
       background: #ffffff;
+      box-shadow: 0 2px 10px rgba(34, 32, 28, 0.05);
     }
 
     /* border-collapse: separate eliminuje znikanie obramowań przy position: sticky */
@@ -60,14 +67,14 @@
       border-collapse: separate;
       border-spacing: 0;
       width: 100%;
-      min-width: 1040px;
+      min-width: 1120px;
       font-size: 12px;
       table-layout: fixed;
     }
     table.year-grid th,
     table.year-grid td {
-      border-right: 1px solid #ddd5c7;
-      border-bottom: 1px solid #ddd5c7;
+      border-right: 1px solid #d9d2c5;
+      border-bottom: 1px solid #d9d2c5;
       padding: 2px 1px;
       text-align: center;
       vertical-align: middle;
@@ -78,146 +85,335 @@
       top: 0;
       z-index: 20;
       background: #e9e2d2;
-      color: #3a342a;
-      font-weight: 700;
+      color: #2f2a22;
+      font-weight: 800;
+      font-size: 11.5px;
       height: 28px;
-      border-bottom: 2px solid #c9bea9;
+      border-bottom: 2px solid #c3b7a0;
     }
     table.year-grid th.col-month,
     table.year-grid td.col-month {
       position: sticky;
       left: 0;
       z-index: 15;
-      background: #efe7d8;
+      background: #efe8da;
       text-align: left;
       padding: 4px 8px;
       white-space: nowrap;
-      width: 96px;
-      min-width: 96px;
-      max-width: 96px;
+      width: 92px;
+      min-width: 92px;
+      max-width: 92px;
       font-weight: 700;
       font-size: 12px;
-      color: #2c261d;
-      border-right: 2px solid #c9bea9;
+      color: #262119;
+      border-right: 2px solid #bfb29b;
     }
     table.year-grid thead th.col-month {
       z-index: 30;
       text-align: center;
-      background: #e1d8c5;
+      background: #dfd5c2;
       font-size: 13px;
+      font-weight: 800;
     }
     table.year-grid td.day-cell {
       cursor: pointer;
-      height: 44px;
-      background: #ffffff;
+      height: 46px;
+      /* Brak sztywnego background — inaczej nadpisuje kolory .shift-* i paski CH w widoku rocznym */
       position: relative;
       user-select: none;
     }
-    table.year-grid td.day-cell.is-weekend {
-      background: #f8e5c5;
-    }
-    table.year-grid td.day-cell.is-holiday {
-      background: #f8cbc6;
+    /* Wrapper umożliwiający rysowanie ciągłych, nieprzerwanych linii krzyża ponad krawędziami komórek */
+    .year-table-wrap {
+      position: relative;
+      width: 100%;
+      min-width: 1120px;
     }
     table.year-grid td.day-cell.is-empty {
-      background: #f5f2eb;
+      background: #e8e2d6;
       cursor: default;
     }
+
+    /* Delikatny przerywany podział wewnątrz połączonej ramki weekendu (sb|nd) */
+    table.year-grid td.day-cell.wknd-sat {
+      border-right: 1px dashed #cbd5e1;
+    }
+
     table.year-grid td.day-cell .dow-label {
       display: block;
-      font-size: 9px;
-      line-height: 1.1;
-      color: #6f6a5e;
-      font-weight: 500;
+      font-size: 9.5px;
+      line-height: 1.05;
+      color: #4b5563;
+      font-weight: 600;
+      margin-bottom: 1px;
     }
     table.year-grid td.day-cell.is-weekend .dow-label,
     table.year-grid td.day-cell.is-holiday .dow-label {
-      color: #b02a1e;
+      color: #b91c1c;
       font-weight: 800;
+    }
+    table.year-grid td.day-cell.shift-CH .dow-label {
+      color: #7f1d1d;
+    }
+    table.year-grid td.day-cell.shift-S .dow-label {
+      color: #14532d;
     }
     table.year-grid td.day-cell .shift-code {
       display: block;
-      font-size: 12px;
-      line-height: 1.25;
+      font-size: 12.5px;
+      line-height: 1.2;
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.03em;
+    }
+    table.year-grid td.day-cell .shift-code.is-long {
+      font-size: 11px;
+      letter-spacing: -0.04em;
     }
     table.year-grid td.day-cell .comment-dot {
       position: absolute;
-      top: 1px;
+      top: 2px;
       right: 1px;
-      font-size: 9px;
+      font-size: 8.5px;
       line-height: 1;
       pointer-events: none;
+      z-index: 6;
+    }
+
+    /* =========================================================================
+       USYSTEMATYZOWANA PALETA KOLORÓW (rok, miesiąc, legenda)
+       - Praca: wyłącznie 2 chłodne odcienie (dzienna jaśniejszy, nocna ciemniejszy)
+       - Wolne: kolory ciepłe (W najjaśniejszy, U i UP żółte, 188 piaskowy)
+       - Święto Ś: odcień zielony
+       - Choroba CH: odcień czerwony w ukośne paski
+       ========================================================================= */
+    .shift-A,
+    .shift-Aplus,
+    .shift-Ashort { background-color: #dceeff; color: #0f3b6d; }
+
+    .shift-B,
+    .shift-Bplus,
+    .shift-Bshort { background-color: #b7d3f5; color: #0c264a; }
+
+    .shift-W      { background-color: #fffdf5; color: #786a56; }
+    .shift-U      { background-color: #fde047; color: #713f12; }
+    .shift-UP     { background-color: #fef9c3; color: #854d0e; }
+    .shift-188    { background-color: #f3dcc0; color: #6b3f17; }
+    .shift-S      { background-color: #bbf7d0; color: #14532d; }
+    .shift-CH {
+      background-color: #fecaca;
+      background-image: repeating-linear-gradient(-45deg, #fca5a5, #fca5a5 6px, #fecaca 6px, #fecaca 11px);
+      color: #7f1d1d;
+    }
+
+    /* Chłodne akcenty rozróżniające zmiany dodatkowe (A+/B+) i skrócone (A10/B10/A8/B8) bez zmiany koloru tła */
+    table.year-grid td.day-cell.is-extra-shift::before,
+    .month-cell.is-extra-shift::before,
+    .legend-chip.is-extra-shift::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: #1d4ed8;
+      pointer-events: none;
+      z-index: 4;
+    }
+    table.year-grid td.day-cell.is-short-shift::before,
+    .month-cell.is-short-shift::before,
+    .legend-chip.is-short-shift::before {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      border-bottom: 3px dashed #0369a1;
+      pointer-events: none;
+      z-index: 4;
+    }
+    /* Ciepła przerywana ramka wewnątrz żółtego urlopu planowanego (UP) */
+    table.year-grid td.day-cell.is-planned-shift::before,
+    .month-cell.is-planned-shift::before,
+    .legend-chip.is-planned-shift::before {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border: 1.5px dashed #ca8a04;
+      border-radius: 4px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .month-cell.is-planned-shift::before { border-radius: 8px; }
+
+    /* Pełna kapsułkowa ramka dla KAŻDEGO weekendu (sb+nd):
+       - zwykły / pracujący / CH: zielona (#16a34a, 2px)
+       - cały wolny weekend (bez pracy i bez CH): pogrubiona żółta (#eab308, 4px) */
+    table.year-grid td.day-cell.wknd-sat::after {
+      content: "";
+      position: absolute;
+      inset: 1px -1px 1px 1px;
+      border: 2px solid #16a34a;
+      border-right: none;
+      border-radius: 6px 0 0 6px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    table.year-grid td.day-cell.wknd-sun::after {
+      content: "";
+      position: absolute;
+      inset: 1px 1px 1px 0;
+      border: 2px solid #16a34a;
+      border-left: none;
+      border-radius: 0 6px 6px 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+    table.year-grid td.day-cell.wknd-solo::after {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border: 2px solid #16a34a;
+      border-radius: 6px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    /* Subtelna krawędź wewnętrzna zapewnia widoczność żółtej ramki również na żółtym urlopie (U/UP) */
+    table.year-grid td.day-cell.wknd-sat.is-free-wknd::after {
+      inset: 0 -1px 0 0;
+      border-color: #eab308;
+      border-width: 4px;
+      border-right: none;
+      box-shadow: inset 1px 1px 0 rgba(133, 77, 14, 0.35), inset 0 -1px 0 rgba(133, 77, 14, 0.35);
+    }
+    table.year-grid td.day-cell.wknd-sun.is-free-wknd::after {
+      inset: 0 0 0 0;
+      border-color: #eab308;
+      border-width: 4px;
+      border-left: none;
+      box-shadow: inset -1px 1px 0 rgba(133, 77, 14, 0.35), inset 0 -1px 0 rgba(133, 77, 14, 0.35);
+    }
+    table.year-grid td.day-cell.wknd-solo.is-free-wknd::after {
+      inset: 0;
+      border-color: #eab308;
+      border-width: 4px;
+      box-shadow: inset 0 0 0 1px rgba(133, 77, 14, 0.35);
     }
 
     /* Dzisiejszy dzień */
     table.year-grid td.day-cell.is-today {
-      box-shadow: inset 0 0 0 2px #2f5d50;
+      box-shadow: inset 0 0 0 2.5px #0f172a;
+      z-index: 6;
+    }
+    table.year-grid td.day-cell.is-today .dow-label {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      color: #0f172a;
+      font-weight: 800;
     }
     .month-cell.is-today {
-      box-shadow: inset 0 0 0 3px #2f5d50;
+      box-shadow: inset 0 0 0 3px #0f172a;
     }
 
-    /* Dokładne linie nawigacyjne (bez zmiany koloru tła!) */
-    table.year-grid td.cross-h {
-      box-shadow: inset 0 3px 0 #8a5a2b, inset 0 -3px 0 #8a5a2b;
-      z-index: 5;
+    /* Ciągłe, nieprzerwane linie prowadzące i elegancka ramka wybranego dnia (widok roczny) */
+    .cross-guide {
+      position: absolute;
+      pointer-events: none;
+      z-index: 10;
+      background: rgba(15, 23, 42, 0.055);
     }
-    table.year-grid td.cross-v {
-      box-shadow: inset 3px 0 0 #8a5a2b, inset -3px 0 0 #8a5a2b;
-      z-index: 5;
+    .cross-guide-h {
+      border-top: 2px solid #334155;
+      border-bottom: 2px solid #334155;
     }
-    table.year-grid td.day-cell.is-selected {
-      box-shadow: inset 0 0 0 3px #8a5a2b;
-      z-index: 8;
+    .cross-guide-v {
+      border-left: 2px solid #334155;
+      border-right: 2px solid #334155;
     }
-    table.year-grid td.day-cell.is-selected.is-today {
-      box-shadow: inset 0 0 0 3px #8a5a2b;
+    .cross-sel {
+      position: absolute;
+      pointer-events: none;
+      z-index: 12;
+      border: 2px solid #0f172a;
+      border-radius: 3px;
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85), 0 3px 10px rgba(15, 23, 42, 0.25);
     }
-    .month-cell.is-selected {
-      box-shadow: inset 0 0 0 3px #8a5a2b;
+    table.year-grid thead th.is-cross-head,
+    table.year-grid td.col-month.is-cross-head {
+      background: #2f5d50;
+      color: #ffffff;
     }
 
-    /* Kolory kodów zmian */
-    .c-A { color: #1d5c99; }
-    .c-B { color: #5b2d8e; }
-    .c-W { color: #8c867a; }
-    .c-U { color: #167a32; }
-    .c-UP { color: #4ba85c; }
-    .c-S { color: #b91c1c; }
-    .c-CH { color: #b45309; }
-    .c-188 { color: #0f766e; }
-    .c-extra { color: #be185d; }
+    .month-cell.is-selected,
+    .month-cell.is-selected.is-today {
+      box-shadow: 0 0 0 2.5px #0f172a, 0 4px 12px rgba(15, 23, 42, 0.22);
+      z-index: 6;
+    }
+
+    /* Kolory liter dla legendy i etykiet tekstowych */
+    .c-A { color: #0f3b6d; }
+    .c-B { color: #0c264a; }
+    .c-W { color: #786a56; }
+    .c-U { color: #713f12; }
+    .c-UP { color: #854d0e; }
+    .c-S { color: #14532d; }
+    .c-CH { color: #7f1d1d; }
+    .c-188 { color: #6b3f17; }
+    .c-extra { color: #1d4ed8; }
     .c-short { color: #0369a1; }
 
-    /* Widok miesięczny */
+    /* Widok miesięczny — dokładnie ta sama kolorystyka i ramki weekendów co widok roczny */
     .month-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 4px;
     }
     @media (min-width: 640px) {
-      .month-grid { gap: 8px; }
+      .month-grid { gap: 7px; }
     }
     .month-cell {
-      border: 1px solid #d6ccba;
+      border: 1.5px solid #d6ccba;
       border-radius: 10px;
-      background: #ffffff;
-      min-height: 76px;
-      padding: 6px;
+      min-height: 70px;
+      padding: 5px;
       cursor: pointer;
       position: relative;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      transition: transform 0.08s ease;
     }
+    .month-cell:active { transform: scale(0.985); }
     @media (min-width: 640px) {
       .month-cell { min-height: 98px; padding: 8px; }
     }
-    .month-cell.is-weekend { background: #f8e5c5; }
-    .month-cell.is-holiday { background: #f8cbc6; }
+    .month-cell.shift-CH { border-color: #f87171; }
+    .month-cell.shift-S  { border-color: #22c55e; }
+    .month-cell.shift-U  { border-color: #eab308; }
     .month-cell.is-empty { background: transparent; border: none; cursor: default; }
+    .month-cell.wknd-sat,
+    .month-cell.wknd-sun,
+    .month-cell.wknd-solo {
+      border: 2px solid #16a34a;
+    }
+    .month-cell.wknd-sat.is-free-wknd,
+    .month-cell.wknd-sun.is-free-wknd,
+    .month-cell.wknd-solo.is-free-wknd {
+      border-color: #eab308;
+      border-width: 4px;
+    }
+    .month-cell.wknd-sat.is-free-wknd:not(.is-today):not(.is-selected),
+    .month-cell.wknd-sun.is-free-wknd:not(.is-today):not(.is-selected),
+    .month-cell.wknd-solo.is-free-wknd:not(.is-today):not(.is-selected) {
+      box-shadow: inset 0 0 0 1px rgba(133, 77, 14, 0.3);
+    }
+    .month-cell.wknd-sat {
+      border-top-right-radius: 4px;
+      border-bottom-right-radius: 4px;
+    }
+    .month-cell.wknd-sun {
+      border-top-left-radius: 4px;
+      border-bottom-left-radius: 4px;
+    }
 
     /* Pasek górny: wymuszenie jednej linii bez przewijania na telefonie */
     .topbar-compact select {
@@ -225,10 +421,10 @@
       -webkit-appearance: none;
       background-image: linear-gradient(45deg, transparent 50%, #ffffff 50%),
                         linear-gradient(135deg, #ffffff 50%, transparent 50%);
-      background-position: calc(100% - 8px) 52%, calc(100% - 4px) 52%;
+      background-position: calc(100% - 7px) 52%, calc(100% - 3px) 52%;
       background-size: 4px 4px, 4px 4px;
       background-repeat: no-repeat;
-      padding-right: 16px;
+      padding-right: 15px;
     }
     .topbar-compact select option {
       color: #22201c;
@@ -240,127 +436,256 @@
       body { background: #ffffff !important; }
       header, main, .no-print { display: none !important; }
       #payslipModal {
-        display: block !important;
         position: static !important;
-        inset: auto !important;
-        background: none !important;
+        display: block !important;
+        background: transparent !important;
         padding: 0 !important;
         overflow: visible !important;
       }
       #payslipDialog {
         max-width: 100% !important;
-        box-shadow: none !important;
         border: none !important;
-        padding: 0 !important;
+        box-shadow: none !important;
         margin: 0 !important;
+        padding: 0 !important;
       }
     }
   </style>
 </head>
-<body class="bg-cream text-ink min-h-screen antialiased">
+<body class="min-h-screen bg-cream text-ink font-sans">
 
-  <!-- Górny zielony pasek: zawsze jedna linia, bez zbędnego tytułu strony -->
+  <!-- Górny zielony pasek: zawsze jedna linia, bez imion i bez zbędnych elementów -->
   <header class="sticky top-0 z-40 bg-forest text-white shadow-md no-print">
     <div class="topbar-compact flex items-center flex-nowrap gap-1 sm:gap-2 px-1.5 sm:px-3 h-12 sm:h-14 w-full">
 
       <!-- Grupa nawigacji: na mobile ukrywana tylko gdy otwarta jest edycja dnia -->
       <div id="navControls" class="flex items-center flex-nowrap gap-1 sm:gap-2 flex-1 min-w-0">
-        <!-- Własne kompaktowe selektory miesiąca i roku (zawsze czytelny pełny rok na 360px) -->
+        <!-- Logo aplikacji: kliknięcie otwiera okno instalacji PWA na telefonie i pobieranie ikon -->
+        <button id="openInstallBtn" type="button" aria-label="Logo i instalacja aplikacji na telefonie" title="Harmonogram — zainstaluj na telefonie"
+          class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg overflow-hidden shrink-0 shadow-sm ring-1 ring-white/30 hover:ring-amber-300 active:scale-95 transition bg-forestDark flex items-center justify-center p-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="w-full h-full block" aria-hidden="true">
+            <rect width="512" height="512" fill="#2f5d50"/>
+            <rect x="70" y="102" width="372" height="332" rx="46" fill="#fdfbf7"/>
+            <path d="M70 148a46 46 0 0 1 46-46h280a46 46 0 0 1 46 46v48H70z" fill="#f59e0b"/>
+            <rect x="158" y="68" width="28" height="68" rx="14" fill="#fdfbf7" stroke="#78350f" stroke-width="10"/>
+            <rect x="326" y="68" width="28" height="68" rx="14" fill="#fdfbf7" stroke="#78350f" stroke-width="10"/>
+            <rect x="98" y="224" width="70" height="84" rx="16" fill="#93c5fd"/>
+            <rect x="180" y="224" width="70" height="84" rx="16" fill="#93c5fd"/>
+            <rect x="262" y="224" width="70" height="84" rx="16" fill="#f5eedc"/>
+            <rect x="344" y="224" width="70" height="84" rx="16" fill="#1d4ed8"/>
+            <rect x="98" y="324" width="70" height="84" rx="16" fill="#1d4ed8"/>
+            <rect x="180" y="324" width="70" height="84" rx="16" fill="#f5eedc"/>
+            <rect x="262" y="324" width="152" height="84" rx="20" fill="#fef9c3" stroke="#eab308" stroke-width="12"/>
+            <path d="m314 366 18 18 34-36" fill="none" stroke="#16a34a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <!-- Własne kompaktowe selektory miesiąca i roku (zawsze czytelne także na 360px) -->
         <select id="monthPicker" aria-label="Wybór miesiąca"
-          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 w-[52px] sm:w-[96px]">
+          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 w-[50px] sm:w-[86px]">
         </select>
         <select id="yearPicker" aria-label="Wybór roku"
-          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 w-[62px] sm:w-[74px]">
+          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 px-1.5 sm:px-2 text-[13px] sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 w-[58px] sm:w-[68px]">
         </select>
+
         <!-- Przycisk przełączania widoku Rok / Miesiąc -->
         <button id="viewToggleBtn" type="button"
           class="bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg h-9 px-2 sm:px-3 text-[13px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
-          Miesiąc
+          Mies.
         </button>
 
-        <!-- Edycja dnia inline na szerokim ekranie (desktop) umieszczona tuż obok w jednym pasku -->
-        <div id="desktopEditPlaceholder" class="hidden md:flex items-center gap-1.5 flex-1 min-w-0 ml-1"></div>
-
-        <div class="flex-1 min-w-[2px] md:hidden"></div>
-
-        <!-- Status synchronizacji (dyskretna kropka) -->
-        <span id="syncDot" title="Tryb podglądu lokalnego"
-          class="w-2 h-2 rounded-full bg-amber-300 shrink-0 hidden sm:inline-block"></span>
-
-        <!-- Imię po zalogowaniu -->
-        <span id="whoBadge" class="hidden text-[12px] sm:text-sm font-bold text-amber-100 whitespace-nowrap shrink-0 px-0.5"></span>
-
-        <!-- Zmień własny PIN (widoczne tylko dla partnera w trybie Firebase) -->
-        <button id="openPartnerPinBtn" type="button" aria-label="Zmień swój PIN" title="Zmień swój PIN"
-          class="hidden bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg h-9 w-8 sm:w-9 flex items-center justify-center text-sm shrink-0 transition">
-          🔐
+        <!-- Przycisk Podsumowania (widoczny dla WSZYSTKICH: bez logowania oraz dla obu ról, ZERO danych finansowych) -->
+        <button id="openSummaryBtn" type="button" aria-label="Podsumowanie (urlop i nadgodziny)" title="Podsumowanie: urlop i nadgodziny (bez kwot)"
+          class="bg-emerald-700/80 hover:bg-emerald-700 active:scale-95 text-white border border-emerald-200/40 rounded-lg h-9 w-8 sm:w-auto sm:px-2.5 inline-flex items-center justify-center gap-1.5 text-[13px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="3"/>
+            <path d="M8 2v4M16 2v4M3 10h18"/>
+            <path d="m9 16 2 2 4-4"/>
+          </svg>
+          <span class="hidden lg:inline">Podsumowanie</span>
+          <span class="hidden sm:inline lg:hidden">Bilans</span>
         </button>
 
-        <!-- Koło zębate ustawień (wyłącznie dla właściciela) -->
-        <button id="openSettingsBtn" type="button" aria-label="Ustawienia" title="Ustawienia i pasek płacowy"
-          class="hidden bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg h-9 w-8 sm:w-9 flex items-center justify-center text-base shrink-0 transition">
-          ⚙
-        </button>
+        <!-- Slot na edytor dnia na komputerze (>= md) -->
+        <div id="desktopEditPlaceholder" class="hidden md:flex items-center flex-1 min-w-0 justify-center px-1">
+          <!-- Edytor dnia w górnym pasku (przenoszony automatycznie między desktopem a mobile) -->
+          <div id="inlineDayEditor" class="hidden items-center gap-1 sm:gap-1.5 w-full max-w-xl min-w-0">
+            <span id="dayDateLabel" class="text-xs sm:text-sm font-extrabold text-amber-200 whitespace-nowrap shrink-0 px-1"></span>
+            <select id="dayCodeTop" aria-label="Kod zmiany"
+              class="hidden bg-white text-ink border border-white/40 rounded-lg h-9 px-1.5 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0 max-w-[118px] sm:max-w-[165px]">
+            </select>
+            <input id="dayCommentTop" type="text" placeholder="Komentarz…" autocomplete="off"
+              class="hidden bg-white text-ink border border-white/40 rounded-lg h-9 px-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-300 flex-1 min-w-0">
+            <!-- Przycisk Zapisz w postaci czystej ikony dyskietki (oszczędność miejsca na telefonie) -->
+            <button id="saveDayTopBtn" type="button" aria-label="Zapisz" title="Zapisz zmiany dnia"
+              class="hidden bg-amber-400 hover:bg-amber-300 active:scale-95 text-stone-950 rounded-lg h-9 w-9 inline-flex items-center justify-center shrink-0 shadow-sm transition">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                <polyline points="17 21 17 13 7 13 7 21"/>
+                <polyline points="7 3 7 8 15 8"/>
+              </svg>
+            </button>
+            <button id="cancelDayTopBtn" type="button" aria-label="Zamknij edycję dnia" title="Zamknij"
+              class="bg-white/15 hover:bg-white/25 active:scale-95 text-white rounded-lg h-9 w-8 inline-flex items-center justify-center shrink-0 text-sm font-bold transition">
+              ✕
+            </button>
+          </div>
+        </div>
 
-        <!-- Zaloguj / Wyloguj -->
-        <button id="openLoginBtn" type="button"
-          class="bg-white text-forest hover:bg-amber-50 active:scale-95 rounded-lg h-9 px-2.5 sm:px-3 text-[13px] sm:text-sm font-bold whitespace-nowrap shrink-0 shadow-sm transition">
-          Zaloguj
-        </button>
-        <button id="logoutBtn" type="button"
-          class="hidden bg-white/15 hover:bg-red-600/80 active:scale-95 text-white border border-white/25 rounded-lg h-9 px-2 sm:px-3 text-[12px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
-          Wyloguj
-        </button>
+        <!-- Prawa strona paska: status synchronizacji, ustawienia, zmiana PIN-u, logowanie/wylogowanie -->
+        <div class="flex items-center flex-nowrap gap-1 sm:gap-1.5 ml-auto shrink-0">
+          <span id="syncDot" class="w-2 h-2 rounded-full shrink-0 hidden sm:inline-block bg-stone-300" title="Inicjalizacja..."></span>
+
+          <button id="openSettingsBtn" type="button" aria-label="Ustawienia" title="Ustawienia i narzędzia"
+            class="hidden bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg h-9 w-8 sm:w-9 inline-flex items-center justify-center text-base leading-none shrink-0 transition">
+            ⚙
+          </button>
+
+          <button id="openPartnerPinBtn" type="button" aria-label="Zmień PIN" title="Zmień swój PIN"
+            class="hidden bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg h-9 w-8 sm:w-9 inline-flex items-center justify-center shrink-0 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-[16px] h-[16px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="15" r="4"/>
+              <path d="m10.85 12.15 8.15-8.15M16 7l2 2M18.5 4.5l2 2"/>
+            </svg>
+          </button>
+
+          <button id="openLoginBtn" type="button" aria-label="Zaloguj" title="Zaloguj PIN-em"
+            class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-stone-950 rounded-lg h-9 w-8 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 text-[13px] sm:text-sm font-extrabold whitespace-nowrap shrink-0 shadow-sm transition">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-[16px] h-[16px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="10" rx="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span class="hidden sm:inline">Zaloguj</span>
+          </button>
+
+          <button id="logoutBtn" type="button" aria-label="Wyloguj" title="Wyloguj"
+            class="hidden bg-white/15 hover:bg-red-500/80 active:scale-95 text-white border border-white/25 rounded-lg h-9 w-8 sm:w-auto sm:px-2.5 inline-flex items-center justify-center gap-1 text-[13px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-[16px] h-[16px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span class="hidden sm:inline">Wyloguj</span>
+          </button>
+        </div>
       </div>
-
-      <!-- Inline edytor dnia: na mobile przejmuje jedyny zielony pasek; na desktopie widoczny w tym samym wierszu -->
-      <div id="inlineDayEditor" class="hidden items-center flex-nowrap gap-1 sm:gap-1.5 flex-1 min-w-0 md:flex-initial">
-        <button id="cancelDayEditBtn" type="button" aria-label="Wróć do paska" title="Zamknij edycję dnia"
-          class="bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-lg h-9 w-8 flex items-center justify-center text-sm font-bold shrink-0 md:hidden">
-          ←
-        </button>
-        <span id="selDateBadge"
-          class="text-[13px] sm:text-sm font-extrabold text-amber-200 whitespace-nowrap shrink-0 tabular-nums px-0.5">
-        </span>
-        <select id="dayCodeTop" aria-label="Kod zmiany"
-          class="hidden bg-white/15 hover:bg-white/25 text-white border border-white/30 rounded-lg h-9 px-1.5 text-[13px] font-bold shrink-0 w-[62px] sm:w-[70px] focus:outline-none focus:ring-2 focus:ring-amber-300">
-        </select>
-        <input id="dayCommentTop" type="text" placeholder="Komentarz..." aria-label="Komentarz do dnia"
-          class="hidden bg-white text-ink placeholder-stone-400 rounded-lg h-9 px-2 text-[13px] sm:text-sm flex-1 min-w-[84px] md:w-44 lg:w-60 focus:outline-none focus:ring-2 focus:ring-amber-300">
-        <button id="saveDayTopBtn" type="button"
-          class="hidden bg-amber-400 hover:bg-amber-300 active:scale-95 text-stone-900 rounded-lg h-9 px-2.5 sm:px-3 text-[13px] font-extrabold whitespace-nowrap shrink-0 shadow-sm transition">
-          Zapisz
-        </button>
-      </div>
-
     </div>
   </header>
 
-  <!-- Główny obszar kalendarza zajmujący całą szerokość ekranu -->
-  <main class="w-full p-1.5 sm:p-2.5 no-print">
+  <!-- Główna przestrzeń kalendarza -->
+  <main class="w-full px-1.5 sm:px-3 py-2 sm:py-3 max-w-full">
     <!-- Widok roczny -->
-    <section id="yearView" class="year-scroll" aria-label="Grafik roczny"></section>
+    <div id="yearView" class="year-scroll"></div>
 
     <!-- Widok miesięczny -->
-    <section id="monthView" class="hidden bg-white border border-sandLine rounded-xl p-2 sm:p-3 shadow-sm" aria-label="Grafik miesięczny"></section>
+    <div id="monthView" class="hidden bg-white border border-sandLine rounded-xl p-2 sm:p-3 shadow-sm"></div>
 
-    <!-- Zwijana legenda kodów (kompaktowa, brak stałego dolnego paska) -->
-    <details class="mt-2 bg-white/80 border border-sandLine rounded-xl px-3 py-2 text-xs sm:text-sm">
-      <summary class="cursor-pointer font-semibold text-stone-700 select-none">Legenda kodów zmian</summary>
-      <div id="legendGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-1.5 mt-2 pt-2 border-t border-sandLine/70"></div>
-      <p class="text-[11px] sm:text-xs text-stone-500 mt-2 leading-relaxed">
-        Cykl 8-dniowy: <b>A A W B B W W W</b> (kotwica: 14.12.2026 = A). Święta państwowe (<b>Ś</b>) domyślnie przesuwają cykl.
-        Listopad 2026 domyślnie ustawiony jako <b>CH</b>. Kliknięcie dnia podświetla wiersz i kolumnę.
-        Ikona 💬 oznacza zapisany komentarz (treść widoczna wyłącznie po zalogowaniu).
-      </p>
-    </details>
+    <!-- Legenda kolorów i licznik wolnych weekendów -->
+    <section class="mt-3 bg-white border border-sandLine rounded-xl p-3 sm:p-4 shadow-sm no-print">
+      <h2 id="legendTitle" class="text-xs sm:text-sm font-extrabold text-forest mb-2.5">Legenda kolorów i kodów zmian</h2>
+      <div id="legendGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 text-xs"></div>
+    </section>
   </main>
+
+  <!-- Okno Logo i instalacji aplikacji na telefonie (PWA — tryb pełnoekranowy bez paska przeglądarki) -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-[2px] overflow-y-auto p-3 sm:p-5 no-print" role="dialog" aria-modal="true" aria-label="Logo i instalacja aplikacji">
+    <div class="bg-white border border-sandLine rounded-2xl shadow-2xl w-full max-w-md mx-auto my-6 p-5 text-ink">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-forest leading-tight">Harmonogram</h2>
+          <p class="text-[11px] font-medium text-stone-500">Ikona aplikacji i tryb pełnoekranowy (PWA)</p>
+        </div>
+        <button id="closeInstallBtn" type="button" aria-label="Zamknij"
+          class="w-9 h-9 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold transition">✕</button>
+      </div>
+
+      <!-- Podgląd logo: standardowa ikona + przycięcie okrągłe Android -->
+      <div class="flex items-center justify-center gap-5 bg-cream border border-sandLine rounded-2xl p-4 mb-4">
+        <div class="flex flex-col items-center gap-1.5">
+          <canvas id="logoPreviewCanvas" width="192" height="192" class="w-20 h-20 rounded-2xl shadow-md"></canvas>
+          <span class="text-[10px] font-bold text-stone-500">Standard / iOS</span>
+        </div>
+        <div class="flex flex-col items-center gap-1.5">
+          <canvas id="logoMaskPreviewCanvas" width="192" height="192" class="w-20 h-20 rounded-full shadow-md ring-2 ring-stone-200"></canvas>
+          <span class="text-[10px] font-bold text-stone-500">Ikona Android</span>
+        </div>
+      </div>
+
+      <!-- Przycisk natychmiastowej instalacji (aktywuje się automatycznie gdy Chrome wykryje pliki PWA) -->
+      <button id="pwaInstallBtn" type="button"
+        class="hidden w-full h-12 mb-3 rounded-xl bg-forest hover:bg-forestDark active:scale-[0.99] text-white font-extrabold text-sm shadow transition flex items-center justify-center gap-2">
+        <span>📲</span><span>Zainstaluj aplikację na telefonie</span>
+      </button>
+      <p id="pwaStatusNote" class="hidden mb-3 text-xs text-stone-600 bg-stone-50 border border-sandLine rounded-xl px-3 py-2 text-center leading-relaxed"></p>
+      <!-- Wbudowany generator gotowych plików PNG, SVG, manifest.json, sw.js oraz paczki ZIP do folderu harmonogram/ -->
+      <details class="bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs">
+        <summary class="cursor-pointer font-extrabold text-amber-950 select-none">
+          Pliki PWA do wrzucenia na GitHuba (jednorazowo / ZIP)
+        </summary>
+        <p class="text-[11px] text-amber-900 mt-2 mb-2.5 leading-relaxed">
+          Pobierz całą paczkę ZIP jednym kliknięciem, <b>rozpakuj ją na komputerze</b> i wrzuć rozpakowane pliki do folderu <b>harmonogram/</b> na GitHubie (przez <i>Add file → Upload files</i>):
+        </p>
+        <button id="dlAllZipBtn" type="button"
+          class="w-full h-11 mb-2.5 px-3 rounded-xl bg-forest hover:bg-forestDark active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
+          <span>📦</span><span>Pobierz wszystko jako ZIP (harmonogram-pwa.zip)</span>
+        </button>
+        <p class="text-[10px] text-amber-900/80 mb-2 text-center">…lub pobierz pojedyncze pliki:</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="dlIcon192Btn" type="button"
+            class="h-10 px-2.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-stone-800 flex items-center justify-between transition">
+            <span>icon-192.png</span><span class="dl-check hidden text-emerald-700 font-extrabold">✓</span>
+          </button>
+          <button id="dlIcon512Btn" type="button"
+            class="h-10 px-2.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-stone-800 flex items-center justify-between transition">
+            <span>icon-512.png</span><span class="dl-check hidden text-emerald-700 font-extrabold">✓</span>
+          </button>
+          <button id="dlIconMaskBtn" type="button"
+            class="h-10 px-2.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-stone-800 flex items-center justify-between text-[11px] transition">
+            <span>icon-maskable-512.png</span><span class="dl-check hidden text-emerald-700 font-extrabold">✓</span>
+          </button>
+          <button id="dlAppleIconBtn" type="button"
+            class="h-10 px-2.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-stone-800 flex items-center justify-between text-[11px] transition">
+            <span>apple-touch-icon.png</span><span class="dl-check hidden text-emerald-700 font-extrabold">✓</span>
+          </button>
+          <button id="dlManifestBtn" type="button"
+            class="h-10 px-2.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-stone-800 flex items-center justify-between transition">
+            <span>manifest.json</span><span class="dl-check hidden text-emerald-700 font-extrabold">✓</span>
+          </button>
+          <button id="dlSwBtn" type="button"
+            class="h-10 px-2.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-stone-800 flex items-center justify-between transition">
+            <span>sw.js</span><span class="dl-check hidden text-emerald-700 font-extrabold">✓</span>
+          </button>
+          <button id="dlIconSvgBtn" type="button"
+            class="col-span-2 h-10 px-2.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-stone-800 flex items-center justify-between transition">
+            <span>icon.svg (wektorowe logo)</span><span class="dl-check hidden text-emerald-700 font-extrabold">✓</span>
+          </button>
+        </div>
+      </details>
+    </div>
+  </div>
 
   <!-- Okno logowania PIN-em (zero domyślnych PIN-ów w tekście!) -->
   <div id="loginModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-label="Logowanie">
     <div class="bg-white border border-sandLine rounded-2xl shadow-2xl w-full max-w-sm p-5">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-extrabold text-ink">Logowanie</h2>
+        <div class="flex items-center gap-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="w-8 h-8 rounded-lg shadow-sm shrink-0" aria-hidden="true">
+            <rect width="512" height="512" rx="112" fill="#2f5d50"/>
+            <rect x="82" y="108" width="348" height="312" rx="42" fill="#fdfbf7"/>
+            <path d="M82 150a42 42 0 0 1 42-42h264a42 42 0 0 1 42 42v44H82z" fill="#f59e0b"/>
+            <rect x="163" y="74" width="26" height="66" rx="13" fill="#fdfbf7" stroke="#78350f" stroke-width="8"/>
+            <rect x="323" y="74" width="26" height="66" rx="13" fill="#fdfbf7" stroke="#78350f" stroke-width="8"/>
+            <rect x="108" y="220" width="65" height="79" rx="14" fill="#93c5fd"/>
+            <rect x="185" y="220" width="65" height="79" rx="14" fill="#93c5fd"/>
+            <rect x="262" y="220" width="65" height="79" rx="14" fill="#f5eedc"/>
+            <rect x="339" y="220" width="65" height="79" rx="14" fill="#1d4ed8"/>
+            <rect x="108" y="315" width="65" height="79" rx="14" fill="#1d4ed8"/>
+            <rect x="185" y="315" width="65" height="79" rx="14" fill="#f5eedc"/>
+            <rect x="262" y="315" width="142" height="79" rx="18" fill="#fef9c3" stroke="#eab308" stroke-width="11"/>
+            <path d="m311 356 16 16 31-34" fill="none" stroke="#16a34a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h2 class="text-lg font-extrabold text-ink">Logowanie</h2>
+        </div>
         <button id="closeLoginBtn" type="button" aria-label="Zamknij"
           class="w-9 h-9 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold transition">✕</button>
       </div>
@@ -383,17 +708,16 @@
       <!-- Tryb podglądu bez podpiętego Firebase (ukrywany automatycznie po wklejeniu prawdziwego configu!) -->
       <div id="previewModeBox" class="hidden space-y-2.5 pt-1">
         <p class="text-xs text-amber-900 bg-amber-50 border border-amber-300 rounded-xl p-3 leading-relaxed">
-          <b>Tryb podglądu (bez bazy Firebase):</b> wklej konfigurację nowego projektu Firebase w pliku <code class="font-mono">index.html</code>, aby włączyć logowanie 6-cyfrowym PIN-em i synchronizację na żywo.
-          Poniżej możesz przetestować obie role lokalnie:
+          <b>Tryb podglądu lokalnego (brak połączenia z Firebase):</b> otwarto stronę bez dostępu do bazy (np. lokalnie lub offline). Możesz przetestować obie role wyłącznie w pamięci przeglądarki:
         </p>
         <div class="grid grid-cols-2 gap-2">
           <button id="demoOwnerBtn" type="button"
             class="h-11 rounded-xl bg-forest hover:bg-forestDark text-white font-bold text-sm transition">
-            Podgląd: Karol
+            Podgląd: Właściciel
           </button>
           <button id="demoWifeBtn" type="button"
             class="h-11 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-900 font-bold text-sm transition">
-            Podgląd: Ania
+            Podgląd: Partner
           </button>
         </div>
       </div>
@@ -402,7 +726,7 @@
     </div>
   </div>
 
-  <!-- Okno zmiany własnego PIN-u (dla Karola w Ustawieniach lub dla Ani z jej ikony) -->
+  <!-- Okno zmiany własnego PIN-u (dla partnera z ikony klucza) -->
   <div id="partnerPinModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-label="Zmiana PIN-u">
     <div class="bg-white border border-sandLine rounded-2xl shadow-2xl w-full max-w-sm p-5">
       <div class="flex items-center justify-between mb-3">
@@ -566,11 +890,11 @@
         </div>
       </section>
 
-      <!-- Karta 6: Zmiana własnego PIN-u (Firebase Auth) -->
+      <!-- Karta 6: Zmiana własnego PIN-u właściciela -->
       <section id="ownerPinSection" class="bg-white border border-amber-300 rounded-xl p-4 shadow-sm">
-        <h3 class="text-base font-extrabold text-amber-950 mb-1">6. Bezpieczeństwo — zmiana Twojego PIN-u</h3>
+        <h3 class="text-base font-extrabold text-amber-950 mb-1">6. Zmiana własnego PIN-u</h3>
         <p class="text-xs text-stone-600 mb-3">
-          W darmowym planie Firebase (Wariant A) Twój PIN zmienisz bezpośrednio tutaj. Żona Ania zmienia swój PIN po zalogowaniu na swoim koncie (ikona 🔐 w górnym pasku) lub możesz go zresetować w konsoli Firebase.
+          Aby zmienić PIN partnera, można to zrobić po jego zalogowaniu (ikona klucza w górnym pasku) lub w konsoli Firebase (Authentication → Users).
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
           <div>
@@ -584,12 +908,39 @@
               class="w-full h-11 px-3 border border-stone-300 rounded-xl bg-white text-sm">
           </div>
           <button id="saveOwnerPinBtn" type="button"
-            class="h-11 px-4 rounded-xl bg-ochre hover:opacity-90 text-white font-bold text-sm transition">
+            class="h-11 px-4 rounded-xl bg-forest hover:bg-forestDark text-white font-bold text-sm transition">
             Zmień mój PIN
           </button>
         </div>
-        <p id="ownerPinMsg" class="hidden text-xs rounded-lg px-3 py-2 mt-2 font-medium"></p>
+        <p id="ownerPinMsg" class="hidden text-xs rounded-lg px-3 py-2 font-medium mt-3"></p>
       </section>
+    </div>
+  </div>
+
+  <!-- Okno Podsumowania miesiąca: URLOP i NADGODZINY (dostępne bez logowania, ZERO kwot i danych finansowych!) -->
+  <div id="summaryModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-[2px] overflow-y-auto p-2.5 sm:p-5 no-print" role="dialog" aria-modal="true" aria-label="Podsumowanie urlopu i nadgodzin">
+    <div class="max-w-2xl mx-auto bg-white border border-sandLine rounded-2xl shadow-2xl p-4 sm:p-6 my-4 text-ink">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-sandLine">
+        <div class="flex items-center gap-2">
+          <button id="sumPrevMonthBtn" type="button" aria-label="Poprzedni miesiąc"
+            class="w-9 h-9 rounded-lg bg-stone-100 hover:bg-stone-200 font-bold transition">◀</button>
+          <h2 id="summaryTitle" class="text-base sm:text-xl font-extrabold text-forest">Podsumowanie</h2>
+          <button id="sumNextMonthBtn" type="button" aria-label="Następny miesiąc"
+            class="w-9 h-9 rounded-lg bg-stone-100 hover:bg-stone-200 font-bold transition">▶</button>
+        </div>
+        <button id="closeSummaryBtn" type="button"
+          class="h-9 px-3.5 rounded-lg bg-stone-800 hover:bg-stone-900 text-white font-semibold text-sm transition">
+          Zamknij ✕
+        </button>
+      </div>
+
+      <div id="summaryOvertimeBox" class="mb-4"></div>
+      <div id="summaryVacationBox" class="mb-4"></div>
+      <div id="summaryStatsBox" class="mb-3"></div>
+
+      <p class="text-[11px] text-stone-500 text-center leading-relaxed border-t border-sandLine/70 pt-2.5">
+        🔒 Widok bezpieczny — zawiera wyłącznie godziny, dni urlopu i wolne weekendy (zero kwot, stawek i danych finansowych).
+      </p>
     </div>
   </div>
 
@@ -708,32 +1059,11 @@
   <!-- Powiadomienia Toast (zamiast alert()) -->
   <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 pointer-events-none max-w-[92vw] no-print"></div>
 
-  <!-- Logika aplikacji z Firebase v11 (Wariant A: osobne strefy bezpieczeństwa) -->
+  <!-- Logika aplikacji z dynamicznym ładowaniem Firebase v11 (działa też lokalnie i offline!) -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import {
-      getAuth,
-      signInWithEmailAndPassword,
-      signOut,
-      onAuthStateChanged,
-      setPersistence,
-      browserSessionPersistence,
-      EmailAuthProvider,
-      reauthenticateWithCredential,
-      updatePassword
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      setDoc,
-      onSnapshot
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
     /* =========================================================================
-       1. KONFIGURACJA NOWEGO PROJEKTU FIREBASE (URUCHAMIANIE RÓWNOLEGŁE)
-       Zamień wartości placeholderów poniżej na dane z NOWEGO projektu Firebase
-       (np. harmonogram-zmian-v2), całkowicie osobnego od starego projektu.
-       UWAGA: ZERO PIN-ów i ZERO prawdziwych adresów e-mail w kodzie!
+       1. KONFIGURACJA PROJEKTU FIREBASE (URUCHAMIANIE RÓWNOLEGŁE)
+       ZERO PIN-ów i ZERO prawdziwych adresów e-mail w kodzie!
        ========================================================================= */
     const FIREBASE_CONFIG_V2 = {
       apiKey: "AIzaSyB0Y7fGJoIJFYq079hnOCb84dPChL1ocE8",
@@ -744,8 +1074,7 @@
       appId: "1:1009019490088:web:b9ba696ad00c01fe1a8a1d"
     };
 
-    /* Wewnętrzne identyfikatory kont Firebase Auth (nie muszą istnieć jako skrzynki pocztowe).
-       Tworzysz dokładnie takie same 2 konta w konsoli Firebase -> Authentication -> Users. */
+    /* Wewnętrzne identyfikatory kont Firebase Auth (nie muszą istnieć jako skrzynki pocztowe). */
     const AUTH_ACCOUNTS = {
       owner: "wlasciciel@harmonogram.local",
       wife:  "partner@harmonogram.local"
@@ -777,21 +1106,23 @@
     const CODES = ["A", "B", "W", "U", "UP", "Ś", "CH", "188", "A+", "B+", "A10", "B10", "A8", "B8"];
 
     const CODE_META = {
-      "A":   { label: "A – zmiana dzienna 6:00–18:00",        short: "zmiana dzienna 6–18",              cls: "c-A",     worked: 12, night: 0, extra: false },
-      "B":   { label: "B – zmiana nocna 18:00–6:00",          short: "zmiana nocna 18–6 (8 h noc)",      cls: "c-B",     worked: 12, night: 8, extra: false },
-      "W":   { label: "W – dzień wolny",                      short: "dzień wolny",                      cls: "c-W",     worked: 0,  night: 0, extra: false },
-      "U":   { label: "U – urlop wypoczynkowy (12 h)",        short: "urlop wypoczynkowy (-12 h)",       cls: "c-U",     worked: 0,  night: 0, extra: false },
-      "UP":  { label: "UP – urlop planowany (nie odjęty)",    short: "urlop planowany (nie odejmuje)",   cls: "c-UP",    worked: 0,  night: 0, extra: false },
-      "Ś":   { label: "Ś – święto państwowe",                 short: "święto państwowe",                 cls: "c-S",     worked: 0,  night: 0, extra: false },
-      "CH":  { label: "CH – choroba / zwolnienie L4",         short: "choroba (L4)",                     cls: "c-CH",    worked: 0,  night: 0, extra: false },
-      "188": { label: "188 – opieka nad dzieckiem (12 h)",    short: "opieka nad dzieckiem (-12 h)",     cls: "c-188",   worked: 0,  night: 0, extra: false },
-      "A+":  { label: "A+ – dodatkowa dzienna (nadgodziny)",  short: "dodatkowa dzienna 12 h (nadg.)",   cls: "c-extra", worked: 12, night: 0, extra: true },
-      "B+":  { label: "B+ – dodatkowa nocna (nadgodziny)",    short: "dodatkowa nocna 12 h (nadg.)",     cls: "c-extra", worked: 12, night: 8, extra: true },
-      "A10": { label: "A10 – dzienna 10 h (-2 h z nadg.)",    short: "dzienna 10 h (-2 h z nadg.)",      cls: "c-short", worked: 10, night: 0, extra: false },
-      "B10": { label: "B10 – nocna 10 h (18–4, 6 h noc)",     short: "nocna 10 h (6 h noc, -2 h)",       cls: "c-short", worked: 10, night: 6, extra: false },
-      "A8":  { label: "A8 – dzienna 8 h (-4 h z nadg.)",      short: "dzienna 8 h (-4 h z nadg.)",       cls: "c-short", worked: 8,  night: 0, extra: false },
-      "B8":  { label: "B8 – nocna 8 h (18–2, 4 h noc)",       short: "nocna 8 h (4 h noc, -4 h)",        cls: "c-short", worked: 8,  night: 4, extra: false }
+      "A":   { label: "A – zmiana dzienna 6:00–18:00",        short: "zmiana dzienna 6–18",              tiny: "dzienna",     cls: "c-A",     bg: "shift-A",      worked: 12, night: 0, extra: false },
+      "B":   { label: "B – zmiana nocna 18:00–6:00",          short: "zmiana nocna 18–6 (8 h noc)",      tiny: "nocna",       cls: "c-B",     bg: "shift-B",      worked: 12, night: 8, extra: false },
+      "W":   { label: "W – dzień wolny",                      short: "dzień wolny",                      tiny: "wolne",       cls: "c-W",     bg: "shift-W",      worked: 0,  night: 0, extra: false },
+      "U":   { label: "U – urlop wypoczynkowy (12 h)",        short: "urlop wypoczynkowy (-12 h)",       tiny: "urlop",       cls: "c-U",     bg: "shift-U",      worked: 0,  night: 0, extra: false },
+      "UP":  { label: "UP – urlop planowany (nie odjęty)",    short: "urlop planowany (nie odejmuje)",   tiny: "planow.",     cls: "c-UP",    bg: "shift-UP",     worked: 0,  night: 0, extra: false },
+      "Ś":   { label: "Ś – święto państwowe",                 short: "święto państwowe",                 tiny: "święto",      cls: "c-S",     bg: "shift-S",      worked: 0,  night: 0, extra: false },
+      "CH":  { label: "CH – choroba / zwolnienie L4",         short: "choroba (L4)",                     tiny: "choroba",     cls: "c-CH",    bg: "shift-CH",     worked: 0,  night: 0, extra: false },
+      "188": { label: "188 – opieka nad dzieckiem (12 h)",    short: "opieka nad dzieckiem (-12 h)",     tiny: "opieka",      cls: "c-188",   bg: "shift-188",    worked: 0,  night: 0, extra: false },
+      "A+":  { label: "A+ – dodatkowa dzienna (nadgodziny)",  short: "dodatkowa dzienna 12 h (nadg.)",   tiny: "dod. dzień",  cls: "c-extra", bg: "shift-Aplus",  worked: 12, night: 0, extra: true },
+      "B+":  { label: "B+ – dodatkowa nocna (nadgodziny)",    short: "dodatkowa nocna 12 h (nadg.)",     tiny: "dod. noc",    cls: "c-extra", bg: "shift-Bplus",  worked: 12, night: 8, extra: true },
+      "A10": { label: "A10 – dzienna 10 h (-2 h z nadg.)",    short: "dzienna 10 h (-2 h z nadg.)",      tiny: "dzień 10h",   cls: "c-short", bg: "shift-Ashort", worked: 10, night: 0, extra: false },
+      "B10": { label: "B10 – nocna 10 h (18–4, 6 h noc)",     short: "nocna 10 h (6 h noc, -2 h)",       tiny: "noc 10h",     cls: "c-short", bg: "shift-Bshort", worked: 10, night: 6, extra: false },
+      "A8":  { label: "A8 – dzienna 8 h (-4 h z nadg.)",      short: "dzienna 8 h (-4 h z nadg.)",       tiny: "dzień 8h",    cls: "c-short", bg: "shift-Ashort", worked: 8,  night: 0, extra: false },
+      "B8":  { label: "B8 – nocna 8 h (18–2, 4 h noc)",       short: "nocna 8 h (4 h noc, -4 h)",        tiny: "noc 8h",      cls: "c-short", bg: "shift-Bshort", worked: 8,  night: 4, extra: false }
     };
+
+    const FREE_DAY_CODES = new Set(["W", "U", "UP", "Ś", "188"]);
 
     const CYCLE = ["A", "A", "W", "B", "B", "W", "W", "W"];
     const DEFAULT_ANCHOR = { date: "2026-12-14", index: 0, note: "Kotwica bazowa" };
@@ -827,7 +1158,7 @@
       annualVacationDays: 26,      // +26 dni po 8h każdego 1 stycznia od 2027
       vacationHoursPerDay: 12,     // dzień U = 12h
       care188AnnualHours: 24,      // 2 × 12h rocznie
-      care188UsedBeforeAnchor: 12  // 1 dzień wykorzystany przed 01.12.2026 (drugi w XII wpiszesz w grafik)
+      care188UsedBeforeAnchor: 12  // 1 dzień wykorzystany przed 01.12.2026
     };
 
     const SETTING_FIELDS = [
@@ -866,24 +1197,30 @@
        ========================================================================= */
     const now = new Date();
     const state = {
-      overrides: {},               // public: { "YYYY-MM-DD": "U" }
+      overrides: {},                  // public: { "YYYY-MM-DD": "U" }
       shiftAnchors: [DEFAULT_ANCHOR], // public: posortowane punkty startowe cyklu (dla korekt HR)
-      commentFlags: {},            // public: { "YYYY-MM-DD": true } — wyłącznie znaczniki chmurki
-      comments: {},                // notes (auth): { "YYYY-MM-DD": "weź urlop" }
+      commentFlags: {},               // public: { "YYYY-MM-DD": true } — wyłącznie znaczniki chmurki
+      comments: {},                   // notes (auth): { "YYYY-MM-DD": "weź urlop" }
       settings: { ...DEFAULT_SETTINGS }, // private (owner)
-      monthSettings: {}            // private (owner): { "YYYY-MM": { bonus, ppi, ... } }
+      monthSettings: {}               // private (owner): { "YYYY-MM": { bonus, ppi, ... } }
     };
 
-    let currentRole = null;        // null | "owner" | "wife"
+    let currentRole = null;           // null | "owner" | "wife"
     let viewYear = now.getFullYear();
     let viewMonth = now.getMonth() + 1;
-    let viewMode = "year";         // "year" | "month"
+    let viewMode = "year";            // "year" | "month"
     let selectedDate = null;
     let payslipUnlocked = false;
+    let summaryOpen = false;
     let confirmResolver = null;
 
-    // Uchwyty Firebase
-    let fbApp = null, fbAuth = null, fbDb = null, fbUser = null;
+    // Uchwyty dynamicznie załadowanego SDK Firebase
+    let fbMod = null;
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let fbUser = null;
+    let fbAvailable = false;
     const unsubs = { public: null, flags: null, notes: null, priv: null };
 
     /* =========================================================================
@@ -906,7 +1243,6 @@
       const total = y * 12 + (m - 1) + delta;
       return { y: Math.floor(total / 12), m: ((total % 12) + 12) % 12 + 1 };
     };
-    const diffDaysISO = (fromDs, toDs) => Math.round((utcMs(toDs) - utcMs(fromDs)) / 86400000);
 
     // Algorytm Meeusa/Jonesa/Butchera dla daty Wielkanocy (działa setki lat w przód)
     function easterSundayISO(y) {
@@ -958,7 +1294,7 @@
       return count;
     }
 
-    // Szybkie zliczanie dni nieświątecznych [startDs, endDs) — bezpieczne nawet na 30+ lat!
+    // Szybkie zliczanie dni nieświątecznych [startDs, endDs)
     function countNonHolidaysRange(startDs, endDs) {
       if (startDs === endDs) return 0;
       const sy = Number(startDs.slice(0, 4));
@@ -973,18 +1309,15 @@
         return cnt;
       }
       let cnt = 0;
-      // Reszta roku początkowego
       let cur = startDs;
       const endOfStartYear = `${sy + 1}-01-01`;
       while (cur < endOfStartYear) {
         if (!isHoliday(cur)) cnt++;
         cur = addDaysISO(cur, 1);
       }
-      // Pełne lata pośrednie
       for (let yr = sy + 1; yr < ey; yr++) {
         cnt += nonHolidayCountInYear(yr);
       }
-      // Początek roku końcowego
       cur = `${ey}-01-01`;
       while (cur < endDs) {
         if (!isHoliday(cur)) cnt++;
@@ -1049,10 +1382,6 @@
       return CODE_META[code] ? code : "W";
     }
 
-    function codeCls(code) {
-      return (CODE_META[code] && CODE_META[code].cls) || "c-W";
-    }
-
     function workedHoursOf(code) {
       return (CODE_META[code] && CODE_META[code].worked) || 0;
     }
@@ -1071,7 +1400,6 @@
     }
 
     // Godziny zaliczane do harmonogramu przy rozliczaniu nadgodzin kwartalnych (bez A+/B+)
-    // U, 188, CH i UP traktowane jak obecność na zaplanowanej zmianie; A10/B10/A8/B8 odejmują brakujące godziny!
     function creditedScheduleHours(ds) {
       const c = codeOf(ds);
       if (c === "A+" || c === "B+") return 0; // nadgodziny dodatkowe rozliczane osobno regułą 4h/8h/12h
@@ -1080,6 +1408,67 @@
       if (c === "A8" || c === "B8") return 8;
       if (c === "CH" || c === "U" || c === "188" || c === "UP") return underlyingShiftHours(ds);
       return 0;
+    }
+
+    // Czy dzień jest wolny od pracy (choroba CH NIE liczy się jako „wolny weekend” do wypoczynku)
+    function isFreeDayCode(code) {
+      return FREE_DAY_CODES.has(code);
+    }
+
+    // Zwraca "sat" | "sun" | "solo" jeśli dana data należy do CAŁEGO wolnego weekendu (sobota + niedziela)
+    function freeWeekendState(ds, respectMonthBoundary = true) {
+      const y = Number(ds.slice(0, 4));
+      const m = Number(ds.slice(5, 7));
+      const d = Number(ds.slice(8, 10));
+      const dow = dayOfWeek(y, m, d);
+      if (dow !== 6 && dow !== 0) return null;
+      if (!isFreeDayCode(codeOf(ds))) return null;
+
+      if (dow === 6) {
+        const sun = addDaysISO(ds, 1);
+        if (!isFreeDayCode(codeOf(sun))) return null;
+        if (respectMonthBoundary && sun.slice(0, 7) !== ds.slice(0, 7)) return "solo";
+        return "sat";
+      }
+      const sat = addDaysISO(ds, -1);
+      if (!isFreeDayCode(codeOf(sat))) return null;
+      if (respectMonthBoundary && sat.slice(0, 7) !== ds.slice(0, 7)) return "solo";
+      return "sun";
+    }
+
+    // Zwraca "sat" | "sun" | "solo" dla KAŻDEGO dnia weekendu (sobota/niedziela), aby zamknąć go w pełnej ramce
+    function weekendFrameState(ds, respectMonthBoundary = true) {
+      const y = Number(ds.slice(0, 4));
+      const m = Number(ds.slice(5, 7));
+      const d = Number(ds.slice(8, 10));
+      const dow = dayOfWeek(y, m, d);
+      if (dow !== 6 && dow !== 0) return null;
+
+      if (dow === 6) {
+        const sun = addDaysISO(ds, 1);
+        if (respectMonthBoundary && sun.slice(0, 7) !== ds.slice(0, 7)) return "solo";
+        return "sat";
+      }
+      const sat = addDaysISO(ds, -1);
+      if (respectMonthBoundary && sat.slice(0, 7) !== ds.slice(0, 7)) return "solo";
+      return "sun";
+    }
+
+    // Liczy całe wolne weekendy (sobota + niedziela wolne; przypisane do miesiąca soboty)
+    function countFreeWeekends(y, m = null) {
+      let count = 0;
+      const mStart = m === null ? 1 : m;
+      const mEnd = m === null ? 12 : m;
+      for (let mm = mStart; mm <= mEnd; mm++) {
+        const dim = daysInMonth(y, mm);
+        for (let d = 1; d <= dim; d++) {
+          if (dayOfWeek(y, mm, d) !== 6) continue;
+          const sat = iso(y, mm, d);
+          const sun = addDaysISO(sat, 1);
+          if (isFreeDayCode(codeOf(sat)) && isFreeDayCode(codeOf(sun))) count++;
+        }
+      }
+      return count;
     }
 
     /* =========================================================================
@@ -1143,8 +1532,7 @@
        - M1 i M2 okresu: 4 h z każdej zmiany A+/B+ (+ ręczne h)
        - M3 okresu: pozostałe 8 h z każdej zmiany A+/B+ z M1 (PM2) i M2 (PM1)
                     + całe 12 h z każdej zmiany A+/B+ z M3 (BM)
-                    + różnica kwartalna grafiku (suma zaliczonych h - suma nominału)
-                    (ewentualne braki z A10/B10/A8/B8 automatycznie obniżają BM → PM1 → PM2) */
+                    + różnica kwartalna grafiku (suma zaliczonych h - suma nominału) */
     function quarterBreakdown(y, m) {
       const start = Math.max(1, Math.min(12, Number(state.settings.periodStartMonth) || 11));
       const offset = ((m - start) % 12 + 12) % 12 % 3; // 0, 1 lub 2 w kwartale
@@ -1154,11 +1542,13 @@
       const st1 = monthStats(m1Pos.y, m1Pos.m);
       const st2 = monthStats(m2Pos.y, m2Pos.m);
       const st3 = monthStats(m3Pos.y, m3Pos.m);
-      const manual = Number(monthSettingsOf(y, m).overtimeExtraHours) || 0;
+      // Ręczna korekta nadgodzin pochodzi z danych prywatnych (dla niezalogowanych i partnera = 0)
+      const manual = (currentRole === "owner") ? (Number(monthSettingsOf(y, m).overtimeExtraHours) || 0) : 0;
 
       const scheduleDiff = (st1.creditedH + st2.creditedH + st3.creditedH) - (st1.nomH + st2.nomH + st3.nomH);
 
       let bmH = 0, pm1H = 0, pm2H = 0, pendingNextH = 0, rawTotalH = 0;
+      let bmRaw = 0, pm1Raw = 0, pm2Raw = 0;
       const r1 = hourlyBaseRate(m1Pos.y, m1Pos.m);
       const r2 = hourlyBaseRate(m2Pos.y, m2Pos.m);
       const r3 = hourlyBaseRate(m3Pos.y, m3Pos.m);
@@ -1166,20 +1556,21 @@
 
       if (offset === 0) {
         bmH = st1.extraShifts * 4 + manual;
+        bmRaw = bmH;
         pendingNextH = st1.extraShifts * 8;
         rawTotalH = bmH;
       } else if (offset === 1) {
         bmH = st2.extraShifts * 4 + manual;
+        bmRaw = bmH;
         pendingNextH = (st1.extraShifts + st2.extraShifts) * 8;
         rawTotalH = bmH;
       } else {
-        // Koniec kwartału: rozliczamy nadwyżkę kwartalną z podziałem BM / PM1 / PM2
         let bm = st3.extraShifts * 12 + scheduleDiff + manual;
         let pm1 = st2.extraShifts * 8;
         let pm2 = st1.extraShifts * 8;
+        bmRaw = bm; pm1Raw = pm1; pm2Raw = pm2;
         rawTotalH = bm + pm1 + pm2;
 
-        // Jeśli w BM wyszedł ujemny bilans (np. wcześniejsze wyjścia A8/B8), potrącamy z PM1, potem PM2
         if (bm < 0) {
           pm1 += bm;
           bm = 0;
@@ -1193,9 +1584,9 @@
       }
 
       const items = [];
-      if (bmH > 0) items.push({ tag: "BM", label: `${MONTH_SHORT[m-1]} ${y}`, h: bmH, rate: curRate, base: round2(bmH * curRate) });
-      if (offset === 2 && pm1H > 0) items.push({ tag: "PM1", label: `${MONTH_SHORT[m2Pos.m-1]} ${m2Pos.y}`, h: pm1H, rate: r2, base: round2(pm1H * r2) });
-      if (offset === 2 && pm2H > 0) items.push({ tag: "PM2", label: `${MONTH_SHORT[m1Pos.m-1]} ${m1Pos.y}`, h: pm2H, rate: r1, base: round2(pm2H * r1) });
+      if (bmH > 0) items.push({ tag: "BM", label: `${MONTH_SHORT[m - 1]} ${y}`, h: bmH, rate: curRate, base: round2(bmH * curRate) });
+      if (offset === 2 && pm1H > 0) items.push({ tag: "PM1", label: `${MONTH_SHORT[m2Pos.m - 1]} ${m2Pos.y}`, h: pm1H, rate: r2, base: round2(pm1H * r2) });
+      if (offset === 2 && pm2H > 0) items.push({ tag: "PM2", label: `${MONTH_SHORT[m1Pos.m - 1]} ${m1Pos.y}`, h: pm2H, rate: r1, base: round2(pm2H * r1) });
 
       const totalPayH = items.reduce((a, x) => a + x.h, 0);
       const totalBase = round2(items.reduce((a, x) => a + x.base, 0));
@@ -1207,6 +1598,9 @@
         scheduleDiff,
         pendingNextH,
         rawTotalH,
+        bmH, pm1H, pm2H,
+        bmRaw, pm1Raw, pm2Raw,
+        manual,
         totalPayH,
         totalBase,
         items
@@ -1250,6 +1644,79 @@
         careUsed: careUsedTotal,
         careLimit,
         careLeft: Math.max(0, careLimit - careUsedTotal)
+      };
+    }
+
+    // Pełne wyliczenie paska płacowego (wzór Teta / Unit4 — wyłącznie dla właściciela)
+    function calcPayslip(y, m) {
+      const s = state.settings;
+      const ms = monthSettingsOf(y, m);
+      const st = monthStats(y, m);
+      const qb = quarterBreakdown(y, m);
+
+      const numOr = (val, fallback) => (val !== undefined && val !== null && val !== "" && Number.isFinite(Number(val))) ? Number(val) : fallback;
+
+      const baseSalary = Number(s.baseSalary) || 0;
+      const baseCorrection = numOr(ms.baseCorrection, 0);
+      const baseAdjusted = Math.max(0, round2(baseSalary + baseCorrection));
+      const bonus = numOr(ms.bonus, Number(s.bonusDefault) || 0);
+      const ppi = numOr(ms.ppi, Number(s.ppiDefault) || 0);
+      const benefitCard = numOr(ms.benefitCard, Number(s.benefitDefault) || 0);
+      const benefitTax = numOr(ms.benefitTax, 0);
+      const sickAllowance = numOr(ms.sickAllowance, 0);
+
+      const minWage = minWageForYear(y);
+      const nightRate = st.nomH > 0 ? round2((minWage / st.nomH) * 0.2) : 0;
+      const nightPay = round2(st.nightH * nightRate);
+
+      // Nadgodziny: wynagrodzenie normalne (100%) + dodatek 100% za godziny ponadwymiarowe
+      const overtimeBase = qb.totalBase;
+      const overtimeSupplement = qb.totalBase;
+
+      const employerMedical = Number(s.employerMedical) || 0;
+      const employerUnum = Number(s.employerUnum) || 0;
+
+      // Przychód gotówkowy (bez niepieniężnych świadczeń pracodawcy)
+      const grossCash = round2(baseAdjusted + bonus + ppi + nightPay + overtimeBase + overtimeSupplement + sickAllowance);
+      // Podstawa składek ZUS (bez zasiłku chorobowego ZUS i ZFŚS, ze świadczeniami pracodawcy)
+      const zusBase = round2(baseAdjusted + bonus + ppi + nightPay + overtimeBase + overtimeSupplement + employerMedical + employerUnum);
+
+      const zusEmerytalne = round2(zusBase * 0.0976);
+      const zusRentowe = round2(zusBase * 0.015);
+      const zusChorobowe = round2(zusBase * 0.0245);
+      const zusTotal = round2(zusEmerytalne + zusRentowe + zusChorobowe);
+
+      const healthBase = Math.max(0, round2(zusBase - zusTotal));
+      const health = round2(healthBase * 0.09);
+
+      const ppkEmpRate = Number(s.ppkEmployee) || 0;
+      const ppkErRate = Number(s.ppkEmployer) || 0;
+      const ppkEmp = round2(zusBase * (ppkEmpRate / 100));
+      const ppkEr = round2(zusBase * (ppkErRate / 100));
+
+      const costs = Number(s.costs) || 0;
+      const taxRate = Number(s.taxRate) || 12;
+      const taxRelief = Number(s.taxRelief) || 0;
+      const taxBaseRaw = (zusBase + sickAllowance + benefitTax + ppkEr) - zusTotal - costs;
+      const taxBase = Math.max(0, Math.round(taxBaseRaw));
+      const taxBeforeRelief = round2(taxBase * (taxRate / 100));
+      const tax = Math.max(0, Math.round(taxBeforeRelief - taxRelief));
+
+      const medical = Number(s.medical) || 0;
+      const medicalFamily = Number(s.medicalFamily) || 0;
+      const net = round2(grossCash - zusTotal - health - tax - ppkEmp - medical - medicalFamily);
+
+      return {
+        st, qb, ms,
+        baseSalary, baseCorrection, baseAdjusted, bonus, ppi, benefitCard, benefitTax, sickAllowance,
+        minWage, nightRate, nightPay,
+        overtimeBase, overtimeSupplement,
+        employerMedical, employerUnum,
+        grossCash, zusBase, zusEmerytalne, zusRentowe, zusChorobowe, zusTotal,
+        healthBase, health,
+        ppkEmpRate, ppkErRate, ppkEmp, ppkEr,
+        costs, taxRate, taxRelief, taxBase, taxBeforeRelief, tax,
+        medical, medicalFamily, net
       };
     }
 
@@ -1327,9 +1794,33 @@
     }
 
     function renderLegend() {
-      document.getElementById("legendGrid").innerHTML = CODES.map((c) =>
-        `<div class="flex items-baseline gap-1.5"><span class="font-extrabold w-8 shrink-0 ${codeCls(c)}">${c}</span><span class="text-stone-700">${esc(CODE_META[c].short)}</span></div>`
-      ).join("");
+      const freeWkndsYear = countFreeWeekends(viewYear);
+      document.getElementById("legendTitle").textContent =
+        `Legenda kolorów i kodów zmian · Wolne weekendy w ${viewYear}: ${freeWkndsYear}`;
+
+      // Grupowanie logiczne: 4 dzienne, 4 nocne, 5 ciepłych dni wolnych, choroba oraz 2 ramki weekendów (4×4)
+      const orderedCodes = ["A", "A+", "A10", "A8", "B", "B+", "B10", "B8", "W", "U", "UP", "188", "Ś", "CH"];
+      const codeItems = orderedCodes.map((c) => {
+        const meta = CODE_META[c];
+        const extraCls = meta.extra ? "is-extra-shift" :
+          (["A10", "B10", "A8", "B8"].includes(c) ? "is-short-shift" :
+          (c === "UP" ? "is-planned-shift" : ""));
+        return `<div class="flex items-center gap-2">
+          <span class="legend-chip relative inline-flex items-center justify-center w-9 h-7 rounded-md border border-stone-300 font-extrabold text-[11px] shrink-0 overflow-hidden ${meta.bg} ${extraCls}">${c}</span>
+          <span class="text-stone-700 leading-tight">${esc(meta.short)}</span>
+        </div>`;
+      });
+
+      codeItems.push(`<div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-9 h-7 rounded-md border-4 border-[#eab308] bg-[#fffdf5] text-amber-900 shadow-[inset_0_0_0_1px_rgba(133,77,14,0.3)] font-extrabold text-[10px] shrink-0">sb|nd</span>
+        <span class="text-stone-700 leading-tight"><b>Cały wolny weekend</b> (sobota + niedziela bez pracy i bez CH)</span>
+      </div>`);
+      codeItems.push(`<div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-9 h-7 rounded-md border-2 border-[#16a34a] bg-slate-100 text-red-700 font-extrabold text-[10px] shrink-0">sb|nd</span>
+        <span class="text-stone-700 leading-tight">Pozostały weekend (pracujący, CH lub mieszany)</span>
+      </div>`);
+
+      document.getElementById("legendGrid").innerHTML = codeItems.join("");
     }
 
     function hasComment(ds) {
@@ -1339,13 +1830,13 @@
 
     function renderYear() {
       const today = todayISO();
-      let html = `<table class="year-grid"><thead><tr><th class="col-month">${viewYear}</th>`;
-      for (let d = 1; d <= 31; d++) html += `<th>${pad(d)}</th>`;
+      let html = `<div class="year-table-wrap"><table class="year-grid"><thead><tr><th class="col-month">${viewYear}</th>`;
+      for (let d = 1; d <= 31; d++) html += `<th data-col="${d}">${pad(d)}</th>`;
       html += `</tr></thead><tbody>`;
 
       for (let m = 1; m <= 12; m++) {
         const dim = daysInMonth(viewYear, m);
-        html += `<tr><td class="col-month">${MONTH_NAMES[m - 1]}</td>`;
+        html += `<tr><td class="col-month" data-row="${m}">${MONTH_NAMES[m - 1]}</td>`;
         for (let d = 1; d <= 31; d++) {
           if (d > dim) {
             html += `<td class="day-cell is-empty"></td>`;
@@ -1354,34 +1845,47 @@
           const ds = iso(viewYear, m, d);
           const dow = dayOfWeek(viewYear, m, d);
           const code = codeOf(ds);
+          const meta = CODE_META[code] || CODE_META["W"];
           const hol = isHoliday(ds);
           const wknd = dow === 0 || dow === 6;
+          const wkndFrame = weekendFrameState(ds, true);
+          const freeWknd = freeWeekendState(ds, true);
+
           const cls = [
             "day-cell",
-            hol ? "is-holiday" : (wknd ? "is-weekend" : ""),
+            meta.bg,
+            meta.extra ? "is-extra-shift" : "",
+            ["A10", "B10", "A8", "B8"].includes(code) ? "is-short-shift" : "",
+            code === "UP" ? "is-planned-shift" : "",
+            hol ? "is-holiday" : "",
+            wknd ? "is-weekend" : "",
+            wkndFrame ? `wknd-${wkndFrame}` : "",
+            freeWknd ? "is-free-wknd" : "",
             ds === today ? "is-today" : ""
           ].filter(Boolean).join(" ");
 
-          // Podpowiedź title na całej komórce <td>, bo .comment-dot ma pointer-events: none
           const commentActive = hasComment(ds);
+          const baseHint = freeWknd ? "Wolny weekend" : meta.short;
           const cellTitle = commentActive
             ? ` title="${currentRole ? esc(state.comments[ds] || "") : "Komentarz (widoczny po zalogowaniu)"}"`
-            : "";
-          const bubble = commentActive
-            ? `<span class="comment-dot">💬</span>`
-            : "";
+            : ` title="${esc(`${ds} — ${baseHint}`)}"`;
+          const bubble = commentActive ? `<span class="comment-dot">💬</span>` : "";
+          const codeSizeCls = code.length >= 3 ? "shift-code is-long" : "shift-code";
 
           html += `<td class="${cls}" data-date="${ds}"${cellTitle}>
             <span class="dow-label">${DOW_SHORT[dow]}</span>
-            <span class="shift-code ${codeCls(code)}">${code}</span>
+            <span class="${codeSizeCls}">${code}</span>
             ${bubble}
           </td>`;
         }
         html += `</tr>`;
       }
-      html += `</tbody></table>`;
-      const container = document.getElementById("yearView");
-      container.innerHTML = html;
+      html += `</tbody></table>
+        <div id="crossH" class="cross-guide cross-guide-h hidden" aria-hidden="true"></div>
+        <div id="crossV" class="cross-guide cross-guide-v hidden" aria-hidden="true"></div>
+        <div id="crossSel" class="cross-sel hidden" aria-hidden="true"></div>
+      </div>`;
+      document.getElementById("yearView").innerHTML = html;
       applyCrosshairHighlight();
     }
 
@@ -1390,9 +1894,9 @@
       const firstDow = (dayOfWeek(viewYear, viewMonth, 1) + 6) % 7; // pon = 0
       const today = todayISO();
 
-      let html = `<div class="month-grid mb-1">` +
+      let html = `<div class="month-grid mb-1.5">` +
         DOW_MON_FIRST.map((lbl, idx) =>
-          `<div class="text-center text-xs sm:text-sm font-bold py-1 ${idx >= 5 ? "text-red-700" : "text-stone-500"}">${lbl}</div>`
+          `<div class="text-center text-xs sm:text-sm font-extrabold py-1 rounded-md ${idx >= 5 ? "text-red-700 bg-red-50/70" : "text-stone-600"}">${lbl}</div>`
         ).join("") +
         `</div><div class="month-grid">`;
 
@@ -1402,11 +1906,22 @@
         const ds = iso(viewYear, viewMonth, d);
         const dow = dayOfWeek(viewYear, viewMonth, d);
         const code = codeOf(ds);
+        const meta = CODE_META[code] || CODE_META["W"];
         const hol = isHoliday(ds);
         const wknd = dow === 0 || dow === 6;
+        const wkndFrame = weekendFrameState(ds, true);
+        const freeWknd = freeWeekendState(ds, true);
+
         const cls = [
           "month-cell",
-          hol ? "is-holiday" : (wknd ? "is-weekend" : ""),
+          meta.bg,
+          meta.extra ? "is-extra-shift" : "",
+          ["A10", "B10", "A8", "B8"].includes(code) ? "is-short-shift" : "",
+          code === "UP" ? "is-planned-shift" : "",
+          hol ? "is-holiday" : "",
+          wknd ? "is-weekend" : "",
+          wkndFrame ? `wknd-${wkndFrame}` : "",
+          freeWknd ? "is-free-wknd" : "",
           ds === today ? "is-today" : "",
           ds === selectedDate ? "is-selected" : ""
         ].filter(Boolean).join(" ");
@@ -1414,16 +1929,30 @@
         let commentHtml = "";
         if (hasComment(ds)) {
           commentHtml = currentRole
-            ? `<div class="mt-auto text-[11px] leading-tight text-ochre font-medium break-words">💬 ${esc(state.comments[ds] || "")}</div>`
-            : `<div class="mt-auto text-sm leading-none">💬</div>`;
+            ? `<div class="mt-auto text-[10px] sm:text-[11px] leading-tight opacity-90 font-semibold break-words pt-0.5">💬 ${esc(state.comments[ds] || "")}</div>`
+            : `<div class="mt-auto text-xs sm:text-sm leading-none pt-0.5">💬</div>`;
         }
 
+        const badge = hol
+          ? `<span class="text-[9px] font-extrabold uppercase text-green-950/90 hidden sm:inline">święto</span>`
+          : (freeWknd
+              ? `<span class="text-[9px] font-extrabold text-amber-950 bg-yellow-200/95 border border-yellow-400 px-1 py-0.5 rounded hidden sm:inline">wolny wknd</span><span class="w-2 h-2 rounded-full bg-yellow-500 ring-1 ring-amber-800/40 sm:hidden" title="Wolny weekend"></span>`
+              : "");
+
+        const wkndNumTone = code === "CH" ? "text-red-950" : (code === "Ś" ? "text-green-950" : "text-red-700");
+        const dayNumCls = ds === today
+          ? "inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] sm:text-xs font-extrabold leading-none"
+          : `text-xs sm:text-sm font-extrabold ${wknd || hol ? wkndNumTone : "opacity-85"}`;
+
         html += `<div class="${cls}" data-date="${ds}">
-          <div class="flex items-center justify-between">
-            <span class="text-xs sm:text-sm font-extrabold ${wknd || hol ? "text-red-700" : "text-stone-700"}">${d}</span>
-            ${hol ? `<span class="text-[9px] font-bold uppercase text-red-800 hidden sm:inline">święto</span>` : ""}
+          <div class="flex items-center justify-between gap-1">
+            <span class="${dayNumCls}">${d}</span>
+            ${badge}
           </div>
-          <div class="text-lg sm:text-2xl font-extrabold my-0.5 leading-none ${codeCls(code)}">${code}</div>
+          <div class="flex items-baseline gap-1.5 mt-1 leading-none">
+            <span class="text-lg sm:text-2xl font-extrabold">${code}</span>
+            <span class="hidden sm:inline text-[11px] font-semibold opacity-85 truncate">${esc(meta.tiny || "")}</span>
+          </div>
           ${commentHtml}
         </div>`;
       }
@@ -1431,30 +1960,81 @@
       document.getElementById("monthView").innerHTML = html;
     }
 
-    // Podświetlenie klikniętej komórki i linii nawigujących bez zmiany tła
+    // Ciągłe linie krzyża bez przerw między dniami + podświetlenie nagłówka dnia i miesiąca
     function applyCrosshairHighlight() {
-      document.querySelectorAll(".is-selected, .cross-h, .cross-v").forEach((el) => {
-        el.classList.remove("is-selected", "cross-h", "cross-v");
+      document.querySelectorAll(".is-selected, .is-cross-head").forEach((el) => {
+        el.classList.remove("is-selected", "is-cross-head");
       });
-      if (!selectedDate) return;
-      const cell = document.querySelector(`[data-date="${selectedDate}"]`);
-      if (!cell) return;
-      cell.classList.add("is-selected");
+      const crossH = document.getElementById("crossH");
+      const crossV = document.getElementById("crossV");
+      const crossSel = document.getElementById("crossSel");
+      const hideGuides = () => {
+        if (crossH) crossH.classList.add("hidden");
+        if (crossV) crossV.classList.add("hidden");
+        if (crossSel) crossSel.classList.add("hidden");
+      };
 
-      if (cell.tagName === "TD") {
-        const row = cell.parentNode;
-        const colIdx = cell.cellIndex;
-        // Linie poziome (góra + dół) od kolumny z nazwą miesiąca (idx=1) do klikniętej komórki
-        for (let c = 1; c < colIdx; c++) {
-          row.cells[c].classList.add("cross-h");
-        }
-        // Linie pionowe (lewo + prawo) od wiersza pod nagłówkiem dnia (rowIndex=1) do klikniętej komórki
-        const table = cell.closest("table");
-        for (let r = 1; r < row.rowIndex; r++) {
-          const target = table.rows[r].cells[colIdx];
-          if (target) target.classList.add("cross-v");
-        }
+      if (!selectedDate) {
+        hideGuides();
+        return;
       }
+
+      if (viewMode === "month") {
+        hideGuides();
+        const mCell = document.querySelector(`#monthView [data-date="${selectedDate}"]`);
+        if (mCell) mCell.classList.add("is-selected");
+        return;
+      }
+
+      const wrap = document.querySelector("#yearView .year-table-wrap");
+      const cell = document.querySelector(`#yearView [data-date="${selectedDate}"]`);
+      if (!wrap || !cell || !crossH || !crossV || !crossSel) {
+        hideGuides();
+        return;
+      }
+
+      cell.classList.add("is-selected");
+      const colIdx = cell.cellIndex;         // 1..31
+      const rowIdx = cell.parentNode.rowIndex; // 1..12
+
+      const dayHead = wrap.querySelector(`thead th[data-col="${colIdx}"]`);
+      const monthHead = wrap.querySelector(`td.col-month[data-row="${rowIdx}"]`);
+      if (dayHead) dayHead.classList.add("is-cross-head");
+      if (monthHead) monthHead.classList.add("is-cross-head");
+
+      const tRect = wrap.getBoundingClientRect();
+      const cRect = cell.getBoundingClientRect();
+      if (cRect.width === 0 || cRect.height === 0) {
+        hideGuides();
+        return;
+      }
+
+      const x = cRect.left - tRect.left;
+      const y = cRect.top - tRect.top;
+      const w = cRect.width;
+      const h = cRect.height;
+
+      // Przy 1. kolumnie/wierszu nie wchodzimy pod sticky nagłówek
+      const padL = colIdx === 1 ? 0 : 1;
+      const padT = rowIdx === 1 ? 0 : 1;
+
+      crossH.style.left = "0px";
+      crossH.style.top = `${y - padT}px`;
+      crossH.style.width = `${Math.max(0, x - padL + 1)}px`;
+      crossH.style.height = `${h + padT}px`;
+      crossH.classList.remove("hidden");
+
+      crossV.style.left = `${x - padL}px`;
+      crossV.style.top = "0px";
+      crossV.style.width = `${w + padL}px`;
+      crossV.style.height = `${Math.max(0, y - padT + 1)}px`;
+      crossV.classList.remove("hidden");
+
+      crossSel.style.left = `${x - padL}px`;
+      crossSel.style.top = `${y - padT}px`;
+      crossSel.style.width = `${w + padL}px`;
+      crossSel.style.height = `${h + padT}px`;
+      crossSel.classList.remove("hidden");
     }
 
     function updateTopBarLayout() {
@@ -1489,19 +2069,14 @@
     }
 
     function renderRoleUI() {
-      const who = document.getElementById("whoBadge");
       const isOwner = currentRole === "owner";
       const isWife = currentRole === "wife";
 
-      who.textContent = isOwner ? "Karol" : (isWife ? "Ania" : "");
-      who.classList.toggle("hidden", !currentRole);
-
       document.getElementById("openSettingsBtn").classList.toggle("hidden", !isOwner);
-      document.getElementById("openPartnerPinBtn").classList.toggle("hidden", !(isWife && IS_FB_CONFIGURED));
+      document.getElementById("openPartnerPinBtn").classList.toggle("hidden", !(isWife && fbAvailable));
       document.getElementById("openLoginBtn").classList.toggle("hidden", Boolean(currentRole));
       document.getElementById("logoutBtn").classList.toggle("hidden", !currentRole);
 
-      // Elementy edytora dnia
       const codeSel = document.getElementById("dayCodeTop");
       const comInp = document.getElementById("dayCommentTop");
       const saveBtn = document.getElementById("saveDayTopBtn");
@@ -1516,16 +2091,16 @@
         saveBtn.classList.add("hidden");
       }
 
-      // Ukryj moduł zmiany PIN-u w Ustawieniach jeśli podgląd bez Firebase
-      document.getElementById("ownerPinSection").classList.toggle("hidden", !IS_FB_CONFIGURED);
-
+      document.getElementById("ownerPinSection").classList.toggle("hidden", !fbAvailable);
       updateTopBarLayout();
     }
 
     function renderSyncStatus(text, colorCls) {
       const dot = document.getElementById("syncDot");
-      dot.title = text;
-      dot.className = `w-2 h-2 rounded-full shrink-0 hidden sm:inline-block ${colorCls}`;
+      if (dot) {
+        dot.title = text;
+        dot.className = `w-2 h-2 rounded-full shrink-0 hidden sm:inline-block ${colorCls}`;
+      }
       const note = document.getElementById("loginSyncNote");
       if (note) note.textContent = text;
     }
@@ -1534,201 +2109,98 @@
       populateDateSelectors();
       document.getElementById("yearView").classList.toggle("hidden", viewMode !== "year");
       document.getElementById("monthView").classList.toggle("hidden", viewMode !== "month");
-      document.getElementById("viewToggleBtn").textContent = viewMode === "year" ? "Miesiąc" : "Rok";
+      document.getElementById("viewToggleBtn").innerHTML = viewMode === "year"
+        ? `<span class="sm:hidden">Mies.</span><span class="hidden sm:inline">Miesiąc</span>`
+        : `Rok`;
 
+      renderLegend();
       renderYear();
       renderMonth();
       renderRoleUI();
+      if (summaryOpen) {
+        renderSummaryModal();
+      }
       if (payslipUnlocked && currentRole === "owner") {
         renderPayslipModal();
       }
     }
 
     /* =========================================================================
-       9. RENDEROWANIE PASKA PŁACOWEGO (WZÓR TETA / UNIT4) I URLOPÓW
+       9. RENDEROWANIE PODSUMOWANIA (BEZ KWOT) ORAZ PASKA PŁACOWEGO (TETA)
        ========================================================================= */
-    function setInputIfIdle(id, val) {
-      const el = document.getElementById(id);
-      if (el && document.activeElement !== el) el.value = val;
-    }
-
-    function renderPayslipModal() {
-      if (!payslipUnlocked || currentRole !== "owner") return;
-      const y = viewYear, m = viewMonth, s = state.settings;
-      const ms = monthSettingsOf(y, m);
+    function renderSummaryModal() {
+      if (!summaryOpen) return;
+      const y = viewYear, m = viewMonth;
       const st = monthStats(y, m);
       const qb = quarterBreakdown(y, m);
       const lv = leaveBalance(y, m);
+      const freeWkndsMonth = countFreeWeekends(y, m);
 
-      document.getElementById("payslipTitle").textContent = `${MONTH_NAMES[m - 1]} ${y}`;
+      document.getElementById("summaryTitle").textContent = `${MONTH_NAMES[m - 1]} ${y}`;
 
-      // KPI podsumowania
-      const kpi = (val, label, sub = "") =>
-        `<div class="bg-stone-50 border border-sandLine rounded-xl p-2.5 sm:p-3">
-          <div class="text-lg sm:text-xl font-extrabold text-ink leading-tight">${val}</div>
-          <div class="text-[11px] font-semibold text-stone-500 mt-0.5">${label}</div>
-          ${sub ? `<div class="text-[10px] text-stone-400 mt-0.5">${sub}</div>` : ""}
-        </div>`;
+      const phaseLabel = qb.offset === 0
+        ? "I miesiąc okresu rozliczeniowego"
+        : (qb.offset === 1 ? "II miesiąc okresu rozliczeniowego" : "Ostatni (III) miesiąc okresu rozliczeniowego");
+      const phaseTone = qb.offset === 2
+        ? "bg-amber-200 text-amber-950"
+        : "bg-sky-100 text-sky-900";
 
-      const shiftBreakdown = `A:${st.counts["A"]||0} B:${st.counts["B"]||0}` +
-        ((st.counts["A+"]||0)+(st.counts["B+"]||0) ? ` +:${(st.counts["A+"]||0)+(st.counts["B+"]||0)}` : "");
-      document.getElementById("monthKpis").innerHTML =
-        kpi(`${st.workH} h`, "Przepracowane", shiftBreakdown) +
-        kpi(`${st.nightH} h`, "Godziny nocne", st.shortfallH ? `braki: -${st.shortfallH} h` : "") +
-        kpi(`${qb.totalPayH} h`, "Nadg. do rozlicz.", qb.offset === 2 ? "koniec kwartału" : `czeka: ${qb.pendingNextH} h`) +
-        kpi(`${st.counts["U"]||0} / ${st.counts["UP"]||0}`, "Dni U / UP") +
-        kpi(`${st.counts["CH"]||0} / ${st.counts["188"]||0}`, "Dni CH / 188") +
-        kpi(`${st.nomH} h`, "Nominał mies.", `${st.nomH / 8} dni rob.`);
+      let detailHtml = "";
+      if (qb.offset < 2) {
+        const curExtra = qb.months[qb.offset].extraShifts;
+        const manualPart = qb.manual ? ` + ${qb.manual} h ręczne` : "";
+        detailHtml = `
+          <div class="text-xs sm:text-sm text-stone-700 leading-relaxed space-y-1">
+            <div>Reguła I/II miesiąca: <b>4 h</b> z każdej zmiany dodatkowej <b>A+</b> i <b>B+</b> w tym miesiącu (<b>${curExtra}</b> × 4 h${manualPart} = <b>${qb.totalPayH} h</b>).</div>
+            <div class="text-xs text-stone-500">Pozostałe 8 h z każdej zmiany A+/B+ (łącznie czeka już <b>${qb.pendingNextH} h</b>) trafi do rozliczenia na koniec okresu: <b>${MONTH_NAMES[qb.months[2].m - 1]} ${qb.months[2].y}</b>.</div>
+          </div>`;
+      } else {
+        const m1 = qb.months[0], m2 = qb.months[1], m3 = qb.months[2];
+        const adjusted = (qb.bmRaw < 0 || qb.pm1Raw !== qb.pm1H || qb.pm2Raw !== qb.pm2H);
+        const manualPart = qb.manual ? ` + ${qb.manual} h ręczne` : "";
+        const diffStr = `${qb.scheduleDiff >= 0 ? "+" : ""}${qb.scheduleDiff} h`;
 
-      // Okres rozliczeniowy 3 miesięcy
-      const mListHtml = qb.months.map((mx, idx) => {
-        const isCurrent = mx.y === y && mx.m === m;
-        const diff = mx.creditedH - mx.nomH;
-        const diffStr = `${diff >= 0 ? "+" : ""}${diff} h`;
-        return `<div class="rounded-lg border px-2.5 py-2 text-xs ${isCurrent ? "bg-forest/10 border-forest font-semibold" : "bg-white border-sandLine"}">
-          <div class="flex justify-between font-bold text-stone-800">
-            <span>${MONTH_SHORT[mx.m - 1]} ${mx.y} (M${idx + 1})</span>
-            <span>${fmtMoney(qb.rates[idx])}/h</span>
+        const qCards = qb.months.map((mx, idx) => {
+          const diff = mx.creditedH - mx.nomH;
+          const ds = `${diff >= 0 ? "+" : ""}${diff} h`;
+          return `<div class="rounded-lg border px-2.5 py-2 text-xs ${idx === 2 ? "bg-forest/10 border-forest" : "bg-white border-sky-200"}">
+            <div class="font-extrabold text-stone-800">${MONTH_SHORT[mx.m - 1]} ${mx.y} (M${idx + 1})</div>
+            <div class="text-[11px] text-stone-600 mt-0.5 space-y-0.5">
+              <div>Nominał: ${mx.nomH} h · Grafik*: ${mx.creditedH} h (<b>${ds}</b>)</div>
+              <div>Zmiany A+/B+: <b>${mx.extraShifts}</b>${mx.shortfallH ? ` · Braki A10/B10/A8/B8: <span class="text-red-700 font-bold">-${mx.shortfallH} h</span>` : ""}</div>
+            </div>
+          </div>`;
+        }).join("");
+
+        detailHtml = `
+          <div class="text-xs sm:text-sm text-stone-700 space-y-2">
+            <div>Ostatni miesiąc okresu — rozliczane są <b>wszystkie pozostałe nierozliczone nadgodziny</b> z kwartału:</div>
+            <ul class="text-xs bg-white/90 border border-sky-200 rounded-lg p-2.5 space-y-1">
+              <li>• <b>${MONTH_NAMES[m3.m - 1]} ${m3.y} (M3):</b> ${m3.extraShifts} × 12 h + różnica grafiku (${diffStr})${manualPart} → <b>${qb.bmH} h</b></li>
+              <li>• <b>${MONTH_NAMES[m2.m - 1]} ${m2.y} (M2, pozostałe 8 h/zm.):</b> ${m2.extraShifts} × 8 h → <b>${qb.pm1H} h</b></li>
+              <li>• <b>${MONTH_NAMES[m1.m - 1]} ${m1.y} (M1, pozostałe 8 h/zm.):</b> ${m1.extraShifts} × 8 h → <b>${qb.pm2H} h</b></li>
+            </ul>
+            ${adjusted ? `<div class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Ujemny bilans z M3 został automatycznie skompensowany z puli nierozliczonych godzin M2/M1.</div>` : ""}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">${qCards}</div>
+            <p class="text-[10px] text-stone-400">(*CH, U, UP i 188 wliczane jak zaplanowana zmiana z harmonogramu.)</p>
+          </div>`;
+      }
+
+      document.getElementById("summaryOvertimeBox").innerHTML = `
+        <section class="bg-sky-50/80 border border-sky-200 rounded-xl p-3.5 sm:p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="text-sm font-extrabold text-sky-950">Nadgodziny do wypłaty</h3>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full font-bold ${phaseTone}">${phaseLabel}</span>
           </div>
-          <div class="text-[11px] text-stone-600 mt-1 space-y-0.5">
-            <div>Nominał: ${mx.nomH} h · Grafik*: ${mx.creditedH} h (${diffStr})</div>
-            <div>Dodatkowe A+/B+: <b>${mx.extraShifts}</b> (${mx.extraShifts * 12} h)${mx.shortfallH ? ` · Braki A10/B10/A8/B8: <span class="text-red-700 font-bold">-${mx.shortfallH} h</span>` : ""}</div>
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-2.5">
+            <span class="text-3xl sm:text-4xl font-extrabold text-sky-950 tabular-nums">${qb.totalPayH} h</span>
+            <span class="text-xs text-stone-600">Okres: <b>${MONTH_SHORT[qb.months[0].m - 1]} ${qb.months[0].y} – ${MONTH_SHORT[qb.months[2].m - 1]} ${qb.months[2].y}</b></span>
           </div>
-        </div>`;
-      }).join("");
+          ${detailHtml}
+        </section>`;
 
-      const otNote = qb.offset < 2
-        ? `W tym miesiącu rozliczane są <b>4 h</b> z każdej zmiany A+/B+ (pozostałe <b>8 h</b> przechodzi na koniec kwartału — <b>${MONTH_SHORT[qb.months[2].m - 1]} ${qb.months[2].y}</b>). Łącznie czeka już <b>${qb.pendingNextH} h</b>.`
-        : `Koniec kwartału: rozliczane jest pozostałe <b>8 h</b> z M1 i M2, pełne <b>12 h</b> z M3 oraz różnica grafiku vs nominał (<b>${qb.scheduleDiff >= 0 ? "+" : ""}${qb.scheduleDiff} h</b>).`;
-
-      document.getElementById("quarterBox").innerHTML =
-        `<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <h3 class="text-sm font-extrabold text-stone-800">Okres rozliczeniowy nadgodzin: ${MONTH_SHORT[qb.months[0].m - 1]} ${qb.months[0].y} – ${MONTH_SHORT[qb.months[2].m - 1]} ${qb.months[2].y}</h3>
-          <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">100% płatne</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">${mListHtml}</div>
-        <p class="text-xs text-stone-600 leading-relaxed">${otNote} <span class="text-stone-400">(*CH, U i 188 wliczane jak praca na zmianie z harmonogramu.)</span></p>`;
-
-      // Wartości pól miesięcznych
-      const bonus = ms.bonus != null ? Number(ms.bonus) : Number(s.bonusDefault);
-      const ppi = ms.ppi != null ? Number(ms.ppi) : Number(s.ppiDefault || 0);
-      const benefitCard = ms.benefitCard != null ? Number(ms.benefitCard) : Number(s.benefitDefault || 0);
-      const benefitTax = ms.benefitTaxable != null ? Number(ms.benefitTaxable) : 0;
-      const sick = Number(ms.sickBenefit) || 0;
-      const baseCorr = Number(ms.baseCorrection) || 0;
-      const otExtra = Number(ms.overtimeExtraHours) || 0;
-
-      setInputIfIdle("msBonus", bonus);
-      setInputIfIdle("msPpi", ppi);
-      setInputIfIdle("msOtExtra", otExtra);
-      setInputIfIdle("msBenefitCard", benefitCard);
-      setInputIfIdle("msBenefitTax", benefitTax);
-      setInputIfIdle("msSick", sick);
-      setInputIfIdle("msBaseCorr", baseCorr);
-
-      // Dokładne wyliczenie paska zgodnie z Teta / Unit4
-      const basePay = round2((Number(s.baseSalary) || 0) + baseCorr);
-      const minWage = minWageForYear(y);
-      const nightRate = st.nomH > 0 ? round2((minWage / st.nomH) * 0.20) : 0;
-      const nightPay = round2(st.nightH * nightRate);
-
-      const otBasePay = qb.totalBase;
-      const otBonusPay = qb.totalBase; // 100% wynagrodzenia + 100% dodatku
-
-      const gross = round2(basePay + bonus + ppi + nightPay + otBasePay + otBonusPay + sick);
-
-      // Świadczenia niepieniężne pracodawcy (wchodzą do podstawy ZUS i podatku)
-      const empMed = Number(s.employerMedical) || 0;
-      const empUnum = Number(s.employerUnum) || 0;
-      const nonCash = round2(empMed + empUnum);
-
-      const contribBase = Math.max(0, round2(gross - sick + nonCash));
-      const emeryt = round2(contribBase * 0.0976);
-      const rent = round2(contribBase * 0.015);
-      const chorob = round2(contribBase * 0.0245);
-      const social = round2(emeryt + rent + chorob);
-
-      const healthBase = Math.max(0, round2(contribBase - social));
-      const health = round2(healthBase * 0.09);
-
-      const ppkEmpPct = Number(s.ppkEmployee) || 0;
-      const ppkErPct = Number(s.ppkEmployer) || 0;
-      const ppkEmp = round2(contribBase * (ppkEmpPct / 100));
-      const ppkEr = round2(contribBase * (ppkErPct / 100));
-
-      const costs = Number(s.costs) || 0;
-      const taxRelief = Number(s.taxRelief) || 0;
-      const taxRate = Number(s.taxRate) || 12;
-      const taxBase = Math.max(0, Math.round(gross + nonCash + ppkEr + benefitTax - social - costs));
-      const tax = Math.max(0, Math.round(taxBase * (taxRate / 100) - taxRelief));
-
-      const netto = round2(gross - social - health - tax);
-      const medDed = Number(s.medical) || 0;
-      const medFamDed = Number(s.medicalFamily) || 0;
-      const przelew = round2(netto - ppkEmp - medDed - medFamDed);
-
-      const otDetail = qb.items.length
-        ? qb.items.map((x) => `${x.tag} ${x.label}: ${x.h} h × ${fmtMoney(x.rate)}`).join(" · ")
-        : "brak";
-
-      const payRow = (label, value, style = "") => {
-        const cls = style === "total"
-          ? "font-extrabold bg-stone-100 border-t-2 border-stone-800 text-ink"
-          : style === "final"
-          ? "font-extrabold bg-forest text-white text-base"
-          : style === "sub"
-          ? "text-xs font-bold uppercase tracking-wide text-stone-500 bg-stone-50"
-          : "border-b border-stone-200";
-        return `<tr class="${cls}">
-          <td class="py-1.5 px-2.5">${label}</td>
-          <td class="py-1.5 px-2.5 text-right tabular-nums whitespace-nowrap">${value === null ? "" : fmtMoney(value)}</td>
-        </tr>`;
-      };
-
-      const rows = [
-        payRow("Przychody", null, "sub"),
-        payRow("Wynagrodzenie zasadnicze", basePay),
-        payRow("Premia produkcyjna", bonus)
-      ];
-      if (ppi !== 0) rows.push(payRow("Nagroda PPI", ppi));
-      rows.push(payRow(`Dodatek nocny (${st.nightH} h × ${fmtMoney(nightRate)} | min. ${minWage} zł)`, nightPay));
-      rows.push(payRow(`Wynagrodzenie nadliczbowe (${qb.totalPayH} h)<div class="text-[11px] font-normal text-stone-500">${otDetail}</div>`, otBasePay));
-      rows.push(payRow(`Dodatek za nadgodziny 100% (${qb.totalPayH} h)`, otBonusPay));
-      if (sick !== 0) rows.push(payRow("Zasiłek chorobowy ZUS", sick));
-      rows.push(payRow("Płaca brutto", gross, "total"));
-
-      rows.push(payRow(`Koszty pracownika (podstawa ZUS: ${fmtMoney(contribBase)})`, null, "sub"));
-      rows.push(payRow("Składka emerytalna (9,76%)", -emeryt));
-      rows.push(payRow("Składka rentowa (1,5%)", -rent));
-      rows.push(payRow("Składka chorobowa (2,45%)", -chorob));
-      rows.push(payRow(`Składka zdrowotna (9% od ${fmtMoney(healthBase)})`, -health));
-      rows.push(payRow(`Zaliczka podatku (${taxRate}% od ${taxBase} zł, KUP ${costs} zł, ulga ${taxRelief} zł)`, -tax));
-      rows.push(payRow("Netto", netto, "total"));
-
-      rows.push(payRow("Potrącenia i Inne", null, "sub"));
-      rows.push(payRow("Opieka medyczna", -medDed));
-      rows.push(payRow("Opieka medyczna rodzinna", -medFamDed));
-      rows.push(payRow(`PPK składka pracownika (${ppkEmpPct}%)`, -ppkEmp));
-      rows.push(payRow("PRZELEW NA KONTO", przelew, "final"));
-
-      const infoParts = [
-        `PPK pracodawcy (${ppkErPct}%): <b>${fmtMoney(ppkEr)}</b>`,
-        `Świadczenia w podstawie ZUS: Opieka <b>${fmtMoney(empMed)}</b> + UNUM <b>${fmtMoney(empUnum)}</b>`
-      ];
-      if (benefitCard > 0) infoParts.push(`Karta przedpłacona / Benefit: <b>${fmtMoney(benefitCard)}</b> (opodatkowana część: ${fmtMoney(benefitTax)})`);
-      else if (benefitTax > 0) infoParts.push(`Dodatkowa kwota w podstawie podatku (Benefit/ZFŚS): <b>${fmtMoney(benefitTax)}</b>`);
-
-      document.getElementById("payslipTableWrap").innerHTML =
-        `<div class="border border-sandLine rounded-xl overflow-hidden">
-          <table class="w-full text-sm">${rows.join("")}</table>
-        </div>
-        <p class="text-[11px] text-stone-500 mt-2 leading-relaxed">${infoParts.join(" · ")}</p>
-        <p class="text-[11px] text-stone-400 mt-1">Wyliczenie orientacyjne odwzorowujące strukturę paska Teta/Unit4 (nadgodziny mogą być na pasku firmowym rozbite jako 50% + 50% — ich suma daje 100%).</p>`;
-
-      // Urlop wypoczynkowy (h, 8h, 12h) + Opieka 188
-      const unitCard = (title, h, tone = "emerald") => {
-        const bg = tone === "emerald" ? "bg-white border-emerald-200" : "bg-white border-teal-200";
-        return `<div class="border rounded-xl p-3 ${bg}">
+      const unitCard = (title, h) => `
+        <div class="bg-white border border-emerald-200 rounded-xl p-3">
           <div class="text-xs font-bold text-stone-500 mb-1">${title}</div>
           <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <span class="text-xl font-extrabold text-ink tabular-nums">${fmtNum(h, 0)} h</span>
@@ -1736,260 +2208,677 @@
             <span class="text-sm font-bold text-ochre tabular-nums">${fmtNum(h / 12, 2)} dni (12 h)</span>
           </div>
         </div>`;
-      };
 
-      document.getElementById("vacationBox").innerHTML =
-        `<h3 class="text-sm font-extrabold text-emerald-950 mb-2">Urlop wypoczynkowy i opieka 188 — stan na ${lv.asOf}</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-2">
-          ${unitCard("Pozostały urlop wypoczynkowy (U)", lv.hours)}
-          ${unitCard("Urlop planowany (UP — jeszcze nie odjęty)", lv.planned)}
+      document.getElementById("summaryVacationBox").innerHTML = `
+        <section class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3.5 sm:p-4">
+          <h3 class="text-sm font-extrabold text-emerald-950 mb-2">Urlop i opieka 188 — stan na koniec miesiąca (${lv.asOf})</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2">
+            ${unitCard("Pozostały urlop wypoczynkowy (U)", lv.hours)}
+            ${unitCard("Urlop planowany (UP — jeszcze nie odjęty)", lv.planned)}
+          </div>
+          <div class="bg-white border border-teal-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div><b class="text-teal-900">Opieka 188 w ${y} r.:</b> wykorzystano <b>${lv.careUsed} h</b> (${fmtNum(lv.careUsed / 12, 1)} dni po 12 h) z ${lv.careLimit} h.</div>
+            <div class="font-extrabold text-teal-800">Pozostało: ${lv.careLeft} h (${fmtNum(lv.careLeft / 12, 1)} dni)</div>
+          </div>
+        </section>`;
+
+      const statTile = (val, label) => `
+        <div class="bg-stone-50 border border-sandLine rounded-xl p-2 text-center">
+          <div class="text-base sm:text-lg font-extrabold text-ink leading-tight tabular-nums">${val}</div>
+          <div class="text-[10px] sm:text-[11px] font-semibold text-stone-500 mt-0.5">${label}</div>
+        </div>`;
+
+      document.getElementById("summaryStatsBox").innerHTML = `
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          ${statTile(`${st.workH} h`, "Praca")}
+          ${statTile(`${st.nightH} h`, "Nocne")}
+          ${statTile(`${st.nomH} h`, "Nominał")}
+          ${statTile(`${st.counts["U"] || 0} / ${st.counts["UP"] || 0}`, "U / UP")}
+          ${statTile(`${st.counts["CH"] || 0} / ${st.counts["188"] || 0}`, "CH / 188")}
+          ${statTile(`${freeWkndsMonth}`, "Wolne wknd")}
+        </div>`;
+    }
+
+    function setInputIfIdle(id, val) {
+      const el = document.getElementById(id);
+      if (!el || document.activeElement === el) return;
+      el.value = (val === undefined || val === null) ? "" : String(val);
+    }
+
+    function renderPayslipModal() {
+      if (!payslipUnlocked || currentRole !== "owner") return;
+      const y = viewYear, m = viewMonth;
+      const p = calcPayslip(y, m);
+      const lv = leaveBalance(y, m);
+      const { st, qb, ms } = p;
+
+      document.getElementById("payslipTitle").textContent = `Pasek płacowy — ${MONTH_NAMES[m - 1]} ${y}`;
+
+      const kpi = (val, lbl, cls = "bg-stone-50 border-sandLine text-ink") => `
+        <div class="border rounded-xl p-2.5 text-center ${cls}">
+          <div class="text-base sm:text-lg font-extrabold tabular-nums leading-tight">${val}</div>
+          <div class="text-[10px] sm:text-[11px] font-semibold opacity-80 mt-0.5">${lbl}</div>
+        </div>`;
+
+      document.getElementById("monthKpis").innerHTML = [
+        kpi(`${st.workH} h`, "Czas pracy"),
+        kpi(`${st.nightH} h`, "Godz. nocne"),
+        kpi(`${st.nomH} h`, "Nominał"),
+        kpi(`${qb.totalPayH} h`, "Nadg. do wypłaty", "bg-sky-50 border-sky-200 text-sky-950"),
+        kpi(`${fmtNum(lv.hours / 8, 1)} d`, "Urlop (8 h)", "bg-emerald-50 border-emerald-200 text-emerald-950"),
+        kpi(fmtMoney(p.net), "Do wypłaty", "bg-forest border-forestDark text-white")
+      ].join("");
+
+      const itemsHtml = qb.items.length
+        ? qb.items.map((it) => `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-white border border-sky-200 rounded-lg px-3 py-1.5">
+            <span><b>${it.tag}</b> (${it.label}) — ${it.h} h × ${fmtMoney(it.rate)}/h</span>
+            <span class="font-extrabold tabular-nums">${fmtMoney(it.base)}</span>
+          </div>`).join("")
+        : `<div class="text-xs text-stone-500">Brak nadgodzin do wypłaty w tym miesiącu.</div>`;
+
+      document.getElementById("quarterBox").innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-sm font-extrabold text-stone-800">Okres kwartalny: ${MONTH_SHORT[qb.months[0].m - 1]} ${qb.months[0].y} – ${MONTH_SHORT[qb.months[2].m - 1]} ${qb.months[2].y}</h3>
+          <span class="text-xs font-bold text-stone-600">M${qb.offset + 1} z 3 · ${qb.totalPayH} h (${fmtMoney(qb.totalBase)} podstawy + ${fmtMoney(qb.totalBase)} dodatku)</span>
         </div>
-        <div class="bg-white border border-teal-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div><b class="text-teal-900">Opieka nad dzieckiem (188) w roku ${y}:</b> wykorzystano <b>${lv.careUsed} h</b> (${fmtNum(lv.careUsed / 12, 1)} dni po 12 h) z limitu ${lv.careLimit} h.</div>
-          <div class="font-extrabold text-teal-800">Pozostało: ${lv.careLeft} h (${fmtNum(lv.careLeft / 12, 1)} dni po 12 h)</div>
+        <div class="space-y-1.5">${itemsHtml}</div>`;
+
+      // Aktualizuj pola zmiennych składników miesiąca bez przerywania wpisywania
+      setInputIfIdle("msBonus", ms.bonus);
+      setInputIfIdle("msPpi", ms.ppi);
+      setInputIfIdle("msOtExtra", ms.overtimeExtraHours);
+      setInputIfIdle("msBenefitCard", ms.benefitCard);
+      setInputIfIdle("msBenefitTax", ms.benefitTax);
+      setInputIfIdle("msSick", ms.sickAllowance);
+      setInputIfIdle("msBaseCorr", ms.baseCorrection);
+
+      const tr = (label, amount, cls = "") => `
+        <tr class="border-b border-stone-200 last:border-b-0 ${cls}">
+          <td class="py-1.5 px-3 text-left">${label}</td>
+          <td class="py-1.5 px-3 text-right font-bold tabular-nums whitespace-nowrap">${amount}</td>
+        </tr>`;
+
+      const rows = [
+        tr("Płaca zasadnicza", fmtMoney(p.baseSalary)),
+        p.baseCorrection !== 0 ? tr("Korekta płacy zasadniczej", fmtMoney(p.baseCorrection)) : "",
+        p.bonus !== 0 ? tr("Premia produkcyjna", fmtMoney(p.bonus)) : "",
+        p.ppi !== 0 ? tr("Nagroda PPI", fmtMoney(p.ppi)) : "",
+        p.nightPay > 0 ? tr(`Dodatek nocny (${st.nightH} h × ${fmtMoney(p.nightRate)}/h)`, fmtMoney(p.nightPay)) : "",
+        p.overtimeBase > 0 ? tr(`Wynagrodzenie za nadgodziny 100% (${qb.totalPayH} h)`, fmtMoney(p.overtimeBase)) : "",
+        p.overtimeSupplement > 0 ? tr(`Dodatek za nadgodziny 100% (${qb.totalPayH} h)`, fmtMoney(p.overtimeSupplement)) : "",
+        p.sickAllowance > 0 ? tr("Zasiłek chorobowy ZUS", fmtMoney(p.sickAllowance)) : "",
+        tr("<b>Brutto pieniężne razem</b>", fmtMoney(p.grossCash), "bg-stone-100"),
+        tr(`<span class="text-stone-500">Świadczenia niepieniężne do podstawy (opieka ${fmtMoney(p.employerMedical)}, UNUM ${fmtMoney(p.employerUnum)}, PPK pracod. ${fmtMoney(p.ppkEr)})</span>`, `<span class="text-stone-500">${fmtMoney(p.employerMedical + p.employerUnum + p.ppkEr)}</span>`),
+        p.benefitTax > 0 ? tr(`<span class="text-stone-500">Opodatkowana część Benefit / ZFŚS</span>`, `<span class="text-stone-500">${fmtMoney(p.benefitTax)}</span>`) : "",
+        tr(`Składka emerytalna ZUS (9,76% z ${fmtMoney(p.zusBase)})`, `-${fmtMoney(p.zusEmerytalne)}`),
+        tr("Składka rentowa ZUS (1,50%)", `-${fmtMoney(p.zusRentowe)}`),
+        tr("Składka chorobowa ZUS (2,45%)", `-${fmtMoney(p.zusChorobowe)}`),
+        tr(`Składka zdrowotna NFZ (9% z ${fmtMoney(p.healthBase)})`, `-${fmtMoney(p.health)}`),
+        tr(`Zaliczka PIT (${p.taxRate}%, podst. ${p.taxBase} zł, ulga ${fmtMoney(p.taxRelief)})`, `-${fmtMoney(p.tax)}`),
+        p.ppkEmp > 0 ? tr(`PPK pracownik (${fmtNum(p.ppkEmpRate, 1)}%)`, `-${fmtMoney(p.ppkEmp)}`) : "",
+        p.medical > 0 ? tr("Potrącenie: opieka medyczna", `-${fmtMoney(p.medical)}`) : "",
+        p.medicalFamily > 0 ? tr("Potrącenie: opieka rodzinna", `-${fmtMoney(p.medicalFamily)}`) : "",
+        tr(`<span class="text-base font-extrabold text-white">DO WYPŁATY (NETTO)</span>`, `<span class="text-base font-extrabold text-white">${fmtMoney(p.net)}</span>`, "bg-forest")
+      ].join("");
+
+      const cardInfo = p.benefitCard > 0
+        ? `<div class="mt-2 text-xs text-stone-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">Informacyjnie: Karta przedpłacona / Benefit: <b>${fmtMoney(p.benefitCard)}</b> (poza przelewem).</div>`
+        : "";
+
+      document.getElementById("payslipTableWrap").innerHTML = `
+        <div class="overflow-x-auto border border-sandLine rounded-xl">
+          <table class="w-full text-xs sm:text-sm">${rows}</table>
         </div>
-        <p class="text-[11px] text-emerald-900/75 mt-2">
-          Baza: ${s.vacationStartHours} h na dzień ${s.vacationStartDate} · +${s.annualVacationDays} dni (8 h) każdego 1 stycznia · dzień U odejmuje ${s.vacationHoursPerDay} h (wykorzystano od bazy do końca mies.: ${lv.used} h).
-        </p>`;
+        ${cardInfo}
+        <p class="text-[10px] text-stone-400 mt-1.5">Wyliczenie szacunkowe na podstawie ustawień aplikacji (wzór Teta / Unit4). Wartość płacy minimalnej dla ${y} r.: ${fmtMoney(p.minWage)}.</p>`;
+
+      document.getElementById("vacationBox").innerHTML = `
+        <h3 class="text-sm font-extrabold text-emerald-950 mb-2">Bilans urlopu i opieki 188 na ${lv.asOf}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <div class="bg-white border border-emerald-200 rounded-lg p-2.5">
+            <div class="text-stone-500 font-semibold">Pozostały urlop (U)</div>
+            <div class="text-base font-extrabold text-ink">${fmtNum(lv.hours, 0)} h · ${fmtNum(lv.hours / 8, 2)} d (8h) · ${fmtNum(lv.hours / 12, 2)} d (12h)</div>
+          </div>
+          <div class="bg-white border border-emerald-200 rounded-lg p-2.5">
+            <div class="text-stone-500 font-semibold">Urlop planowany (UP)</div>
+            <div class="text-base font-extrabold text-forest">${fmtNum(lv.planned, 0)} h · ${fmtNum(lv.planned / 12, 1)} d (12h)</div>
+          </div>
+          <div class="bg-white border border-teal-200 rounded-lg p-2.5">
+            <div class="text-stone-500 font-semibold">Opieka 188 w ${y} r.</div>
+            <div class="text-base font-extrabold text-teal-800">Zużyto ${lv.careUsed}/${lv.careLimit} h · Zostało ${lv.careLeft} h</div>
+          </div>
+        </div>`;
     }
 
     /* =========================================================================
-       10. USTAWIENIA, KOTWICE HR I EKSPORT/IMPORT JSON
+       10. USTAWIENIA, KOTWICE HR, REGENERACJA I KOPIA ZAPASOWA JSON
        ========================================================================= */
     function renderSettingsFields() {
       const grid = document.getElementById("settingsFieldsGrid");
       grid.innerHTML = SETTING_FIELDS.map(([key, label, type, options]) => {
-        const val = state.settings[key];
+        const val = state.settings[key] !== undefined ? state.settings[key] : DEFAULT_SETTINGS[key];
         if (type === "select") {
-          const optsHtml = options.map(([ov, ol]) =>
-            `<option value="${ov}" ${String(val) === String(ov) ? "selected" : ""}>${esc(ol)}</option>`
+          const opts = options.map(([ov, ol]) =>
+            `<option value="${esc(ov)}"${String(val) === String(ov) ? " selected" : ""}>${esc(ol)}</option>`
           ).join("");
-          return `<div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5">
-            <label for="cfg_${key}" class="block text-xs font-bold text-stone-800 mb-1">${esc(label)}</label>
-            <select id="cfg_${key}" class="w-full h-10 px-2 border border-stone-300 rounded-lg bg-white text-sm">${optsHtml}</select>
+          return `<div>
+            <label for="sf_${key}" class="block text-xs font-bold text-stone-700 mb-1">${esc(label)}</label>
+            <select id="sf_${key}" class="w-full h-10 px-2 border border-stone-300 rounded-lg bg-white text-sm">${opts}</select>
           </div>`;
         }
-        return `<div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5">
-          <label for="cfg_${key}" class="block text-xs font-bold text-stone-800 mb-1">${esc(label)}</label>
-          <input id="cfg_${key}" type="${type}" step="any" value="${esc(val)}"
-            class="w-full h-10 px-2.5 border border-stone-300 rounded-lg bg-white text-sm">
+        const stepAttr = type === "number" ? ` step="any"` : "";
+        return `<div>
+          <label for="sf_${key}" class="block text-xs font-bold text-stone-700 mb-1">${esc(label)}</label>
+          <input id="sf_${key}" type="${type}"${stepAttr} value="${esc(val)}"
+            class="w-full h-10 px-3 border border-stone-300 rounded-lg bg-white text-sm">
         </div>`;
       }).join("");
     }
 
     function renderAnchorList() {
-      const anchors = getSortedAnchors();
-      document.getElementById("anchorList").innerHTML = anchors.map((a, idx) => {
-        const code = CYCLE[((Number(a.index) || 0) % 8 + 8) % 8];
-        const isBase = a.date === DEFAULT_ANCHOR.date && idx === 0 && anchors.length === 1;
-        return `<div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
-          <div>
-            <b>${a.date}</b> → pozycja ${a.index} (<b class="${codeCls(code)}">${code}</b>)
-            ${a.note ? `<span class="text-stone-500 ml-1">· ${esc(a.note)}</span>` : ""}
-          </div>
-          ${!isBase
-            ? `<button type="button" data-del-anchor="${a.date}" class="text-red-700 hover:bg-red-100 rounded px-2 py-0.5 font-bold">Usuń</button>`
-            : `<span class="text-[10px] font-bold text-stone-400">baza</span>`}
-        </div>`;
-      }).join("");
+      const list = getSortedAnchors();
+      const wrap = document.getElementById("anchorList");
+      wrap.innerHTML = list.map((a, idx) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/80 border border-amber-200 rounded-lg px-3 py-1.5">
+          <span><b>${esc(a.date)}</b> → pozycja <b>${a.index}</b> (${CYCLE[((Number(a.index) || 0) % 8 + 8) % 8]})${a.note ? ` · ${esc(a.note)}` : ""}</span>
+          ${list.length > 1
+            ? `<button type="button" data-del-anchor="${idx}" class="text-xs font-bold text-red-700 hover:underline px-1.5 py-0.5">Usuń</button>`
+            : `<span class="text-[10px] font-semibold text-stone-500">kotwica bazowa</span>`}
+        </div>`).join("");
     }
 
-    /* =========================================================================
-       11. EDYCJA DNIA (KAROL: KOD + KOMENTARZ, ANIA: TYLKO KOMENTARZ)
-       ========================================================================= */
+    function openSettingsModal() {
+      if (currentRole !== "owner") return;
+      const baseDate = selectedDate || todayISO();
+      if (!document.getElementById("rangeFrom").value) document.getElementById("rangeFrom").value = baseDate;
+      if (!document.getElementById("rangeTo").value) document.getElementById("rangeTo").value = baseDate;
+      if (!document.getElementById("anchorDateInput").value) document.getElementById("anchorDateInput").value = baseDate;
+      if (!document.getElementById("regenFrom").value) document.getElementById("regenFrom").value = baseDate;
+      document.getElementById("settingsStatusMsg").textContent = "";
+      renderSettingsFields();
+      renderAnchorList();
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+
     function selectDay(ds) {
       selectedDate = ds;
-      const d = Number(ds.slice(8, 10));
-      const m = Number(ds.slice(5, 7));
-      document.getElementById("selDateBadge").textContent = `${pad(d)}.${pad(m)}`;
-
-      const codeSel = document.getElementById("dayCodeTop");
-      const comInp = document.getElementById("dayCommentTop");
-
-      if (currentRole) {
-        if (currentRole === "owner") {
-          codeSel.value = Object.prototype.hasOwnProperty.call(state.overrides, ds) ? state.overrides[ds] : "";
-        }
-        comInp.value = state.comments[ds] || "";
-      }
-
-      updateTopBarLayout();
       applyCrosshairHighlight();
+      updateTopBarLayout();
+
+      const y = ds.slice(0, 4);
+      const m = ds.slice(5, 7);
+      const d = ds.slice(8, 10);
+      document.getElementById("dayDateLabel").innerHTML =
+        `<span class="sm:hidden">${d}.${m}</span><span class="hidden sm:inline">${d}.${m}.${y}</span>`;
+
+      if (currentRole === "owner") {
+        document.getElementById("dayCodeTop").value =
+          Object.prototype.hasOwnProperty.call(state.overrides, ds) ? state.overrides[ds] : "";
+      }
+      if (currentRole) {
+        document.getElementById("dayCommentTop").value = state.comments[ds] || "";
+      }
     }
 
-    async function saveSelectedDay() {
+    async function saveDayTop() {
       if (!selectedDate || !currentRole) return;
-      const tasks = [];
+      const ds = selectedDate;
+      const comment = document.getElementById("dayCommentTop").value.trim();
+
+      let flagsChanged = false;
+      if (comment) {
+        state.comments[ds] = comment;
+        if (!state.commentFlags[ds]) {
+          state.commentFlags[ds] = true;
+          flagsChanged = true;
+        }
+      } else {
+        delete state.comments[ds];
+        if (state.commentFlags[ds]) {
+          delete state.commentFlags[ds];
+          flagsChanged = true;
+        }
+      }
 
       if (currentRole === "owner") {
         const val = document.getElementById("dayCodeTop").value;
-        if (val) state.overrides[selectedDate] = val;
-        else delete state.overrides[selectedDate];
-        tasks.push(savePublicSchedule());
+        if (val === "") delete state.overrides[ds];
+        else state.overrides[ds] = normalizeCode(val);
+        await savePublicSchedule();
       }
 
-      const comment = document.getElementById("dayCommentTop").value.trim();
-      if (comment) {
-        state.comments[selectedDate] = comment;
-        state.commentFlags[selectedDate] = true;
-      } else {
-        delete state.comments[selectedDate];
-        delete state.commentFlags[selectedDate];
-      }
-      tasks.push(saveNotes());
-      tasks.push(savePublicFlags());
+      await saveNotes();
+      if (flagsChanged) await savePublicFlags();
 
       renderAll();
-      await Promise.all(tasks);
-      showToast(`Zapisano ${selectedDate.slice(8,10)}.${selectedDate.slice(5,7)}`, "ok");
+      selectDay(ds);
+      showToast("Zapisano zmiany dnia.", "ok");
+    }
+
+    async function saveMonthSettings() {
+      if (currentRole !== "owner") return;
+      const key = monthKey(viewYear, viewMonth);
+      const readOpt = (id) => {
+        const raw = document.getElementById(id).value.trim();
+        if (raw === "") return null;
+        const n = Number(raw);
+        return Number.isFinite(n) ? n : null;
+      };
+      const obj = {};
+      const map = {
+        bonus: "msBonus",
+        ppi: "msPpi",
+        overtimeExtraHours: "msOtExtra",
+        benefitCard: "msBenefitCard",
+        benefitTax: "msBenefitTax",
+        sickAllowance: "msSick",
+        baseCorrection: "msBaseCorr"
+      };
+      Object.entries(map).forEach(([k, id]) => {
+        const v = readOpt(id);
+        if (v !== null) obj[k] = v;
+      });
+      if (Object.keys(obj).length) state.monthSettings[key] = obj;
+      else delete state.monthSettings[key];
+
+      await savePrivateData();
+      renderAll();
+      showToast("Zapisano dane miesiąca.", "ok");
+    }
+
+    async function saveSettings() {
+      if (currentRole !== "owner") return;
+      const next = { ...state.settings };
+      SETTING_FIELDS.forEach(([key, , type]) => {
+        const el = document.getElementById(`sf_${key}`);
+        if (!el) return;
+        if (type === "number") {
+          const n = Number(el.value);
+          if (Number.isFinite(n)) next[key] = n;
+        } else {
+          next[key] = el.value;
+        }
+      });
+      next.periodStartMonth = Math.max(1, Math.min(12, Math.round(Number(next.periodStartMonth) || 11)));
+      state.settings = next;
+      await savePrivateData();
+      document.getElementById("settingsStatusMsg").textContent = "✓ Zapisano";
+      renderAll();
+      showToast("Ustawienia zostały zapisane.", "ok");
+    }
+
+    async function applyRange() {
+      if (currentRole !== "owner") return;
+      const from = document.getElementById("rangeFrom").value;
+      const to = document.getElementById("rangeTo").value;
+      const code = document.getElementById("rangeCode").value;
+      if (!from || !to || from > to) {
+        showToast("Podaj poprawny zakres dat (Od ≤ Do).", "warn");
+        return;
+      }
+      let cur = from;
+      let count = 0;
+      while (cur <= to && count < 1500) {
+        if (code === "") delete state.overrides[cur];
+        else state.overrides[cur] = normalizeCode(code);
+        cur = addDaysISO(cur, 1);
+        count++;
+      }
+      await savePublicSchedule();
+      renderAll();
+      showToast(`Zaktualizowano ${count} dni.`, "ok");
+    }
+
+    async function addAnchor() {
+      if (currentRole !== "owner") return;
+      const ds = document.getElementById("anchorDateInput").value;
+      const idx = Number(document.getElementById("anchorPosSelect").value) || 0;
+      if (!ds) {
+        showToast("Wybierz datę przesunięcia cyklu.", "warn");
+        return;
+      }
+      const filtered = getSortedAnchors().filter((a) => a.date !== ds);
+      filtered.push({ date: ds, index: ((idx % 8) + 8) % 8, note: "Korekta HR" });
+      state.shiftAnchors = filtered.sort((a, b) => a.date.localeCompare(b.date));
+      await savePublicSchedule();
+      renderAnchorList();
+      renderAll();
+      showToast(`Ustawiono punkt cyklu od ${ds}.`, "ok");
+    }
+
+    async function shiftCycleBy(delta) {
+      if (currentRole !== "owner") return;
+      const ds = document.getElementById("anchorDateInput").value || selectedDate || todayISO();
+      const curIdx = cycleIndexOf(ds);
+      const nextIdx = ((curIdx + delta) % 8 + 8) % 8;
+      const filtered = getSortedAnchors().filter((a) => a.date !== ds);
+      filtered.push({ date: ds, index: nextIdx, note: `Przesunięcie ${delta > 0 ? "+1" : "-1"}` });
+      state.shiftAnchors = filtered.sort((a, b) => a.date.localeCompare(b.date));
+      await savePublicSchedule();
+      renderAnchorList();
+      renderAll();
+      showToast(`Od ${ds} cykl ustawiono na ${CYCLE[nextIdx]} (poz. ${nextIdx}).`, "ok");
+    }
+
+    async function regenerateSchedule() {
+      if (currentRole !== "owner") return;
+      const from = document.getElementById("regenFrom").value;
+      const clearAnchors = document.getElementById("regenClearAnchors").checked;
+      if (!from) {
+        showToast("Wybierz datę początkową regeneracji.", "warn");
+        return;
+      }
+      const ok = await askConfirm(
+        "Regeneracja grafiku",
+        `Czy usunąć wszystkie ręczne zmiany od ${from} wzwyż${clearAnchors ? " wraz z przesunięciami cyklu" : ""}? Komentarze pozostaną nietknięte.`,
+        "Regeneruj"
+      );
+      if (!ok) return;
+
+      let removed = 0;
+      Object.keys(state.overrides).forEach((ds) => {
+        if (ds >= from) {
+          delete state.overrides[ds];
+          removed++;
+        }
+      });
+      if (clearAnchors) {
+        const kept = getSortedAnchors().filter((a) => a.date < from);
+        state.shiftAnchors = kept.length ? kept : [DEFAULT_ANCHOR];
+      }
+      await savePublicSchedule();
+      renderAnchorList();
+      renderAll();
+      showToast(`Przywrócono cykl (usunięto ${removed} nadpisań).`, "ok");
+    }
+
+    function exportJson() {
+      if (currentRole !== "owner") return;
+      const payload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        overrides: state.overrides,
+        shiftAnchors: getSortedAnchors(),
+        comments: state.comments,
+        commentFlags: state.commentFlags,
+        settings: state.settings,
+        monthSettings: state.monthSettings
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      triggerDownloadBlob(blob, `harmonogram-kopia-${todayISO()}.json`, null);
+    }
+
+    async function importJson(file) {
+      if (!file || currentRole !== "owner") return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || typeof data !== "object") throw new Error("Nieprawidłowy format JSON.");
+
+        const ok = await askConfirm(
+          "Wczytać kopię zapasową?",
+          "Obecny grafik, komentarze i ustawienia zostaną zastąpione danymi z wybranego pliku JSON.",
+          "Wczytaj"
+        );
+        if (!ok) return;
+
+        const nextOverrides = {};
+        if (data.overrides && typeof data.overrides === "object") {
+          Object.entries(data.overrides).forEach(([k, v]) => {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k)) nextOverrides[k] = normalizeCode(v);
+          });
+        }
+        state.overrides = nextOverrides;
+
+        if (Array.isArray(data.shiftAnchors) && data.shiftAnchors.length) {
+          state.shiftAnchors = data.shiftAnchors
+            .filter((a) => a && /^\d{4}-\d{2}-\d{2}$/.test(a.date))
+            .map((a) => ({ date: a.date, index: ((Number(a.index) || 0) % 8 + 8) % 8, note: String(a.note || "") }))
+            .sort((a, b) => a.date.localeCompare(b.date));
+        }
+        if (!state.shiftAnchors.length) state.shiftAnchors = [DEFAULT_ANCHOR];
+
+        const nextComments = {};
+        const nextFlags = {};
+        if (data.comments && typeof data.comments === "object") {
+          Object.entries(data.comments).forEach(([k, v]) => {
+            const val = String(v || "").trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && val) {
+              nextComments[k] = val;
+              nextFlags[k] = true;
+            }
+          });
+        }
+        state.comments = nextComments;
+        state.commentFlags = nextFlags;
+
+        if (data.settings && typeof data.settings === "object") {
+          state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+        }
+        if (data.monthSettings && typeof data.monthSettings === "object") {
+          state.monthSettings = { ...data.monthSettings };
+        }
+
+        await savePublicSchedule();
+        await savePublicFlags();
+        await saveNotes();
+        await savePrivateData();
+
+        renderSettingsFields();
+        renderAnchorList();
+        renderAll();
+        showToast("Kopia zapasowa została wczytana.", "ok");
+      } catch (err) {
+        showToast("Błąd podczas wczytywania pliku JSON.", "err");
+      }
     }
 
     /* =========================================================================
-       12. SYNCHRONIZACJA FIRESTORE (WARIANT A — 3 POZIOMY DOSTĘPU)
+       11. FIREBASE (WARIANT A) — BEZPIECZNE ŁADOWANIE I SYNCHRONIZACJA
        ========================================================================= */
-    async function savePublicSchedule() {
-      if (!fbDb || currentRole !== "owner") return;
-      try {
-        const [col, id] = DOC_PATHS.publicSchedule;
-        await setDoc(doc(fbDb, col, id), {
-          overrides: state.overrides,
-          shiftAnchors: state.shiftAnchors,
-          updatedAt: new Date().toISOString()
-        });
-      } catch (e) {
-        showToast("Błąd zapisu grafiku: " + e.message, "err");
-      }
-    }
-
-    async function savePublicFlags() {
-      if (!fbDb || !currentRole) return;
-      try {
-        const [col, id] = DOC_PATHS.publicFlags;
-        await setDoc(doc(fbDb, col, id), {
-          flags: state.commentFlags,
-          updatedAt: new Date().toISOString()
-        });
-      } catch (e) {
-        showToast("Błąd zapisu flagi komentarza: " + e.message, "err");
-      }
-    }
-
-    async function saveNotes() {
-      if (!fbDb || !currentRole) return;
-      try {
-        const [col, id] = DOC_PATHS.notes;
-        await setDoc(doc(fbDb, col, id), {
-          comments: state.comments,
-          updatedAt: new Date().toISOString()
-        });
-      } catch (e) {
-        showToast("Błąd zapisu komentarza: " + e.message, "err");
-      }
-    }
-
-    async function savePrivateData() {
-      if (!fbDb || currentRole !== "owner") return;
-      try {
-        const [col, id] = DOC_PATHS.privateData;
-        await setDoc(doc(fbDb, col, id), {
-          settings: state.settings,
-          monthSettings: state.monthSettings,
-          updatedAt: new Date().toISOString()
-        });
-      } catch (e) {
-        showToast("Błąd zapisu ustawień: " + e.message, "err");
-      }
-    }
-
-    function clearSub(name) {
-      if (unsubs[name]) { unsubs[name](); unsubs[name] = null; }
+    function detachAuthListeners() {
+      if (unsubs.notes) { unsubs.notes(); unsubs.notes = null; }
+      if (unsubs.priv) { unsubs.priv(); unsubs.priv = null; }
+      state.comments = {};
+      state.settings = { ...DEFAULT_SETTINGS };
+      state.monthSettings = {};
     }
 
     function attachPublicListeners() {
-      if (!fbDb) return;
-      clearSub("public");
-      const [pCol, pId] = DOC_PATHS.publicSchedule;
-      unsubs.public = onSnapshot(doc(fbDb, pCol, pId), (snap) => {
+      if (!fbMod || !fbDb) return;
+      if (unsubs.public) { unsubs.public(); unsubs.public = null; }
+      if (unsubs.flags) { unsubs.flags(); unsubs.flags = null; }
+
+      const schedRef = fbMod.doc(fbDb, ...DOC_PATHS.publicSchedule);
+      unsubs.public = fbMod.onSnapshot(schedRef, (snap) => {
         if (snap.exists()) {
-          const d = snap.data();
-          const ov = {};
-          Object.entries(d.overrides || {}).forEach(([k, v]) => { ov[k] = normalizeCode(v); });
-          state.overrides = ov;
-          state.shiftAnchors = Array.isArray(d.shiftAnchors) && d.shiftAnchors.length
-            ? d.shiftAnchors
-            : [DEFAULT_ANCHOR];
-          renderAll();
+          const d = snap.data() || {};
+          const nextOv = {};
+          if (d.overrides && typeof d.overrides === "object") {
+            Object.entries(d.overrides).forEach(([k, v]) => {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(k)) nextOv[k] = normalizeCode(v);
+            });
+          }
+          state.overrides = nextOv;
+          if (Array.isArray(d.shiftAnchors) && d.shiftAnchors.length) {
+            state.shiftAnchors = d.shiftAnchors
+              .filter((a) => a && /^\d{4}-\d{2}-\d{2}$/.test(a.date))
+              .sort((a, b) => a.date.localeCompare(b.date));
+          } else {
+            state.shiftAnchors = [DEFAULT_ANCHOR];
+          }
         }
+        renderSyncStatus(currentRole ? "Zsynchronizowano" : "Połączono z bazą", "bg-emerald-400");
+        renderAll();
       }, (err) => {
-        renderSyncStatus("Brak odczytu grafiku: " + err.message, "bg-red-400");
+        const msg = (err && err.code === "permission-denied")
+          ? "Brak dostępu do bazy (sprawdź reguły Firestore lub domenę)"
+          : "Tryb lokalny (brak połączenia z Firebase)";
+        renderSyncStatus(msg, "bg-amber-400");
       });
 
-      clearSub("flags");
-      const [fCol, fId] = DOC_PATHS.publicFlags;
-      unsubs.flags = onSnapshot(doc(fbDb, fCol, fId), (snap) => {
+      const flagsRef = fbMod.doc(fbDb, ...DOC_PATHS.publicFlags);
+      unsubs.flags = fbMod.onSnapshot(flagsRef, (snap) => {
         if (snap.exists()) {
-          state.commentFlags = snap.data().flags || {};
-          renderAll();
+          const d = snap.data() || {};
+          state.commentFlags = (d.flags && typeof d.flags === "object") ? { ...d.flags } : {};
+        } else {
+          state.commentFlags = {};
         }
+        renderAll();
       }, () => {});
     }
 
     function attachAuthListeners(role) {
-      if (!fbDb) return;
-      clearSub("notes");
-      const [nCol, nId] = DOC_PATHS.notes;
-      unsubs.notes = onSnapshot(doc(fbDb, nCol, nId), (snap) => {
-        if (snap.exists()) {
-          state.comments = snap.data().comments || {};
-          renderAll();
-        }
-      }, (err) => showToast("Błąd odczytu komentarzy: " + err.message, "err"));
+      detachAuthListeners();
+      if (!fbMod || !fbDb) return;
 
-      clearSub("priv");
+      const notesRef = fbMod.doc(fbDb, ...DOC_PATHS.notes);
+      unsubs.notes = fbMod.onSnapshot(notesRef, (snap) => {
+        if (snap.exists()) {
+          const d = snap.data() || {};
+          state.comments = (d.comments && typeof d.comments === "object") ? { ...d.comments } : {};
+        } else {
+          state.comments = {};
+        }
+        renderAll();
+        if (selectedDate) {
+          document.getElementById("dayCommentTop").value = state.comments[selectedDate] || "";
+        }
+      }, () => {
+        showToast("Nie udało się odczytać komentarzy.", "warn");
+      });
+
       if (role === "owner") {
-        const [prCol, prId] = DOC_PATHS.privateData;
-        unsubs.priv = onSnapshot(doc(fbDb, prCol, prId), (snap) => {
+        const privRef = fbMod.doc(fbDb, ...DOC_PATHS.privateData);
+        unsubs.priv = fbMod.onSnapshot(privRef, (snap) => {
           if (snap.exists()) {
-            const d = snap.data();
-            state.settings = { ...DEFAULT_SETTINGS, ...(d.settings || {}) };
-            state.monthSettings = d.monthSettings || {};
-            renderSettingsFields();
-            renderAll();
+            const d = snap.data() || {};
+            if (d.settings && typeof d.settings === "object") {
+              state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
+            }
+            if (d.monthSettings && typeof d.monthSettings === "object") {
+              state.monthSettings = { ...d.monthSettings };
+            }
           }
-        }, (err) => showToast("Błąd odczytu danych prywatnych: " + err.message, "err"));
-      } else {
-        // Partner nie ma dostępu do prywatnych ustawień i pasków!
-        state.monthSettings = {};
+          renderAll();
+        }, () => {
+          showToast("Nie udało się odczytać prywatnych ustawień.", "warn");
+        });
       }
     }
 
-    function detachAuthListeners() {
-      clearSub("notes");
-      clearSub("priv");
-      state.comments = {};
-      state.monthSettings = {};
-      state.settings = { ...DEFAULT_SETTINGS };
+    async function savePublicSchedule() {
+      if (!fbAvailable || !fbMod || !fbDb || currentRole !== "owner") return;
+      try {
+        await fbMod.setDoc(fbMod.doc(fbDb, ...DOC_PATHS.publicSchedule), {
+          overrides: state.overrides,
+          shiftAnchors: getSortedAnchors(),
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        showToast("Nie udało się zapisać grafiku w bazie.", "err");
+      }
+    }
+
+    async function savePublicFlags() {
+      if (!fbAvailable || !fbMod || !fbDb || !currentRole) return;
+      try {
+        await fbMod.setDoc(fbMod.doc(fbDb, ...DOC_PATHS.publicFlags), {
+          flags: state.commentFlags,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        showToast("Nie udało się zapisać znacznika komentarza.", "err");
+      }
+    }
+
+    async function saveNotes() {
+      if (!fbAvailable || !fbMod || !fbDb || !currentRole) return;
+      try {
+        await fbMod.setDoc(fbMod.doc(fbDb, ...DOC_PATHS.notes), {
+          comments: state.comments,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        showToast("Nie udało się zapisać komentarza w bazie.", "err");
+      }
+    }
+
+    async function savePrivateData() {
+      if (!fbAvailable || !fbMod || !fbDb || currentRole !== "owner") return;
+      try {
+        await fbMod.setDoc(fbMod.doc(fbDb, ...DOC_PATHS.privateData), {
+          settings: state.settings,
+          monthSettings: state.monthSettings,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        showToast("Nie udało się zapisać ustawień finansowych.", "err");
+      }
+    }
+
+    function showPreviewModeUI(noteText) {
+      fbAvailable = false;
+      document.getElementById("pinLoginForm").classList.add("hidden");
+      document.getElementById("previewModeBox").classList.remove("hidden");
+      renderSyncStatus(noteText, "bg-amber-400");
+      renderRoleUI();
     }
 
     async function initFirebase() {
       if (!IS_FB_CONFIGURED) {
-        renderSyncStatus("Tryb podglądu (Firebase nieskonfigurowany)", "bg-amber-300");
-        document.getElementById("pinLoginForm").classList.add("hidden");
-        document.getElementById("previewModeBox").classList.remove("hidden");
+        showPreviewModeUI("Tryb podglądu (brak konfiguracji Firebase)");
         return;
       }
 
+      // Ostrzeżenie gdy plik otwarty lokalnie (zabezpieczenie klucza API może blokować file://)
+      const isFileProto = location.protocol === "file:";
       try {
-        fbApp = initializeApp(FIREBASE_CONFIG_V2);
-        fbAuth = getAuth(fbApp);
-        fbDb = getFirestore(fbApp);
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+        ]);
 
-        // Sesja wygasa po zamknięciu okna/karty (ponowne pytanie o PIN!)
-        await setPersistence(fbAuth, browserSessionPersistence);
+        fbMod = {
+          initializeApp: appMod.initializeApp,
+          getAuth: authMod.getAuth,
+          signInWithEmailAndPassword: authMod.signInWithEmailAndPassword,
+          signOut: authMod.signOut,
+          onAuthStateChanged: authMod.onAuthStateChanged,
+          setPersistence: authMod.setPersistence,
+          browserSessionPersistence: authMod.browserSessionPersistence,
+          EmailAuthProvider: authMod.EmailAuthProvider,
+          reauthenticateWithCredential: authMod.reauthenticateWithCredential,
+          updatePassword: authMod.updatePassword,
+          getFirestore: fsMod.getFirestore,
+          doc: fsMod.doc,
+          setDoc: fsMod.setDoc,
+          onSnapshot: fsMod.onSnapshot
+        };
+
+        fbApp = fbMod.initializeApp(FIREBASE_CONFIG_V2);
+        fbAuth = fbMod.getAuth(fbApp);
+        fbDb = fbMod.getFirestore(fbApp);
+        fbAvailable = true;
+
+        try {
+          await fbMod.setPersistence(fbAuth, fbMod.browserSessionPersistence);
+        } catch (persistErr) {
+          // Na niektórych środowiskach lokalnych pozostaje domyślna trwałość sesji w pamięci
+        }
+
+        document.getElementById("pinLoginForm").classList.remove("hidden");
+        document.getElementById("previewModeBox").classList.add("hidden");
+        if (isFileProto) {
+          renderSyncStatus("Otwarto lokalnie — klucz API działa tylko na wydra09.github.io", "bg-amber-400");
+        }
+
         attachPublicListeners();
-        renderSyncStatus("Firebase połączony — tylko odczyt publiczny", "bg-emerald-300");
 
-        onAuthStateChanged(fbAuth, (user) => {
+        fbMod.onAuthStateChanged(fbAuth, (user) => {
           fbUser = user;
           if (!user) {
             currentRole = null;
@@ -1997,7 +2886,7 @@
             detachAuthListeners();
             document.getElementById("payslipModal").classList.add("hidden");
             document.getElementById("settingsModal").classList.add("hidden");
-            renderSyncStatus("Firebase połączony — wylogowano", "bg-emerald-300");
+            renderSyncStatus(isFileProto ? "Tryb lokalny (wylogowano)" : "Firebase połączony — wylogowano", "bg-emerald-300");
             renderAll();
             return;
           }
@@ -2005,99 +2894,122 @@
           if (email === AUTH_ACCOUNTS.owner.toLowerCase()) currentRole = "owner";
           else if (email === AUTH_ACCOUNTS.wife.toLowerCase()) currentRole = "wife";
           else {
-            signOut(fbAuth).catch(() => {});
+            fbMod.signOut(fbAuth).catch(() => {});
             return;
           }
           attachAuthListeners(currentRole);
-          renderSyncStatus(`Zsynchronizowano (${currentRole === "owner" ? "Karol" : "Ania"})`, "bg-emerald-400");
+          renderSyncStatus("Zsynchronizowano", "bg-emerald-400");
           if (selectedDate) selectDay(selectedDate);
           renderAll();
         });
-      } catch (e) {
-        renderSyncStatus("Błąd inicjalizacji Firebase: " + e.message, "bg-red-400");
-        showToast("Błąd Firebase: " + e.message, "err");
+      } catch (err) {
+        // Offline lub blokada firewalla — aplikacja nadal działa jako czysty lokalny podgląd!
+        showPreviewModeUI("Tryb lokalny offline (nie załadowano Firebase)");
       }
     }
 
     async function handlePinLogin(e) {
       e.preventDefault();
-      if (!IS_FB_CONFIGURED || !fbAuth) return;
-      const pin = document.getElementById("pinInput").value.trim();
-      const errBox = document.getElementById("loginError");
+      if (!fbAvailable || !fbMod || !fbAuth) {
+        showPreviewModeUI("Tryb podglądu lokalnego");
+        return;
+      }
+      const pinEl = document.getElementById("pinInput");
+      const errEl = document.getElementById("loginError");
       const btn = document.getElementById("pinSubmitBtn");
+      const pin = pinEl.value.trim();
 
-      errBox.classList.add("hidden");
+      errEl.classList.add("hidden");
       if (pin.length < 6) {
-        errBox.textContent = "PIN musi mieć co najmniej 6 znaków/cyfr.";
-        errBox.classList.remove("hidden");
+        errEl.textContent = "Wpisz co najmniej 6-znakowy PIN.";
+        errEl.classList.remove("hidden");
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = "Sprawdzanie...";
+      btn.textContent = "Sprawdzanie…";
       try {
-        try {
-          await signInWithEmailAndPassword(fbAuth, AUTH_ACCOUNTS.owner, pin);
-        } catch (firstErr) {
-          if (firstErr.code === "auth/too-many-requests") throw firstErr;
-          await signInWithEmailAndPassword(fbAuth, AUTH_ACCOUNTS.wife, pin);
+        let loggedIn = false;
+        const accounts = [AUTH_ACCOUNTS.owner, AUTH_ACCOUNTS.wife];
+        let lastErr = null;
+        for (const email of accounts) {
+          try {
+            await fbMod.signInWithEmailAndPassword(fbAuth, email, pin);
+            loggedIn = true;
+            break;
+          } catch (err) {
+            lastErr = err;
+            const code = err && err.code ? err.code : "";
+            if (code !== "auth/invalid-credential" && code !== "auth/wrong-password" && code !== "auth/user-not-found") {
+              throw err;
+            }
+          }
         }
-        document.getElementById("pinInput").value = "";
+        if (!loggedIn) {
+          throw lastErr || { code: "auth/invalid-credential" };
+        }
+        pinEl.value = "";
         document.getElementById("loginModal").classList.add("hidden");
-        showToast("Zalogowano poprawnie", "ok");
+        showToast("Zalogowano pomyślnie.", "ok");
       } catch (err) {
-        if (err.code === "auth/too-many-requests") {
-          errBox.textContent = "Zbyt wiele nieudanych prób. Spróbuj ponownie za kilka minut.";
+        const code = err && err.code ? err.code : "";
+        if (code === "auth/too-many-requests") {
+          errEl.textContent = "Zbyt wiele nieudanych prób. Odczekaj chwilę i spróbuj ponownie.";
+        } else if (code === "auth/unauthorized-domain" || code === "auth/requests-from-referer-are-blocked" || code.includes("api-key")) {
+          errEl.textContent = "Logowanie działa wyłącznie z dozwolonej domeny (wydra09.github.io).";
+        } else if (code === "auth/network-request-failed") {
+          errEl.textContent = "Brak połączenia z internetem lub serwerem Firebase.";
         } else {
-          errBox.textContent = "Nieprawidłowy PIN.";
+          errEl.textContent = "Nieprawidłowy PIN.";
         }
-        errBox.classList.remove("hidden");
+        errEl.classList.remove("hidden");
       } finally {
         btn.disabled = false;
         btn.textContent = "Wejdź";
       }
     }
 
-    async function changeCurrentUserPin(oldPin, newPin, msgEl) {
-      msgEl.classList.remove("hidden", "bg-red-50", "text-red-700", "bg-emerald-50", "text-emerald-800");
-      if (!fbAuth || !fbUser) {
-        msgEl.classList.add("bg-red-50", "text-red-700");
-        msgEl.textContent = "Zmiana PIN-u działa wyłącznie w trybie Firebase.";
+    async function changeOwnPin(oldPin, newPin, msgEl) {
+      msgEl.className = "text-xs rounded-lg px-3 py-2 font-medium";
+      if (!fbAvailable || !fbMod || !fbAuth || !fbUser) {
+        msgEl.textContent = "Zmiana PIN-u wymaga połączenia z Firebase.";
+        msgEl.classList.add("bg-red-50", "text-red-700", "border", "border-red-200");
+        msgEl.classList.remove("hidden");
         return false;
       }
-      if (newPin.length < 6) {
-        msgEl.classList.add("bg-red-50", "text-red-700");
-        msgEl.textContent = "Nowy PIN musi mieć co najmniej 6 znaków/cyfr.";
+      if (!oldPin || newPin.length < 6) {
+        msgEl.textContent = "Wpisz obecny PIN oraz nowy (minimum 6 znaków/cyfr).";
+        msgEl.classList.add("bg-amber-50", "text-amber-900", "border", "border-amber-200");
+        msgEl.classList.remove("hidden");
         return false;
       }
       try {
-        const cred = EmailAuthProvider.credential(fbUser.email, oldPin);
-        await reauthenticateWithCredential(fbUser, cred);
-        await updatePassword(fbUser, newPin);
-        msgEl.classList.add("bg-emerald-50", "text-emerald-800");
-        msgEl.textContent = "PIN został zmieniony!";
-        showToast("PIN został zmieniony", "ok");
+        const cred = fbMod.EmailAuthProvider.credential(fbUser.email, oldPin);
+        await fbMod.reauthenticateWithCredential(fbUser, cred);
+        await fbMod.updatePassword(fbUser, newPin);
+        msgEl.textContent = "✓ PIN został zmieniony.";
+        msgEl.classList.add("bg-emerald-50", "text-emerald-800", "border", "border-emerald-200");
+        msgEl.classList.remove("hidden");
+        showToast("PIN został zmieniony.", "ok");
         return true;
       } catch (err) {
-        msgEl.classList.add("bg-red-50", "text-red-700");
-        msgEl.textContent = err.code === "auth/wrong-password" || err.code === "auth/invalid-credential"
-          ? "Obecny PIN jest nieprawidłowy."
-          : ("Błąd zmiany PIN-u: " + err.message);
+        msgEl.textContent = "Nieprawidłowy obecny PIN lub błąd połączenia.";
+        msgEl.classList.add("bg-red-50", "text-red-700", "border", "border-red-200");
+        msgEl.classList.remove("hidden");
         return false;
       }
     }
 
     /* =========================================================================
-       13. PODPIĘCIE ZDARZEŃ UI
+       12. PODPIĘCIE ZDARZEŃ INTERFEJSU
        ========================================================================= */
     function bindEvents() {
-      // Zmiana miesiąca / roku / widoku
       document.getElementById("monthPicker").addEventListener("change", (e) => {
-        viewMonth = Number(e.target.value);
+        viewMonth = Number(e.target.value) || 1;
         renderAll();
       });
       document.getElementById("yearPicker").addEventListener("change", (e) => {
-        viewYear = Number(e.target.value);
+        viewYear = Number(e.target.value) || now.getFullYear();
         renderAll();
       });
       document.getElementById("viewToggleBtn").addEventListener("click", () => {
@@ -2105,35 +3017,113 @@
         renderAll();
       });
 
+      // Okno Podsumowania (bez logowania i bez danych finansowych)
+      document.getElementById("openSummaryBtn").addEventListener("click", () => {
+        summaryOpen = true;
+        document.getElementById("summaryModal").classList.remove("hidden");
+        renderSummaryModal();
+      });
+      document.getElementById("closeSummaryBtn").addEventListener("click", () => {
+        summaryOpen = false;
+        document.getElementById("summaryModal").classList.add("hidden");
+      });
+      document.getElementById("summaryModal").addEventListener("click", (e) => {
+        if (e.target.id === "summaryModal") {
+          summaryOpen = false;
+          e.target.classList.add("hidden");
+        }
+      });
+      document.getElementById("sumPrevMonthBtn").addEventListener("click", () => {
+        const p = addMonths(viewYear, viewMonth, -1);
+        viewYear = p.y; viewMonth = p.m;
+        renderAll();
+      });
+      document.getElementById("sumNextMonthBtn").addEventListener("click", () => {
+        const n = addMonths(viewYear, viewMonth, 1);
+        viewYear = n.y; viewMonth = n.m;
+        renderAll();
+      });
+
+      // Okno logo, instalacji PWA oraz pobierania wygenerowanych plików ikon / manifest / sw.js
+      document.getElementById("openInstallBtn").addEventListener("click", () => {
+        document.getElementById("installModal").classList.remove("hidden");
+        renderInstallPreview();
+      });
+      document.getElementById("closeInstallBtn").addEventListener("click", () => {
+        document.getElementById("installModal").classList.add("hidden");
+      });
+      document.getElementById("installModal").addEventListener("click", (e) => {
+        if (e.target.id === "installModal") e.target.classList.add("hidden");
+      });
+      document.getElementById("pwaInstallBtn").addEventListener("click", async () => {
+        if (!deferredInstallPrompt) return;
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === "accepted") {
+            showToast("Instalacja rozpoczęta — ikona pojawi się na ekranie głównym.", "ok");
+          }
+        } catch (err) {
+          showToast("Użyj menu przeglądarki → Zainstaluj aplikację.", "info");
+        }
+        deferredInstallPrompt = null;
+        updateInstallUI();
+      });
+      document.getElementById("dlIcon192Btn").addEventListener("click", (e) => {
+        downloadIconPng(192, "rounded", "icon-192.png", e.currentTarget);
+      });
+      document.getElementById("dlIcon512Btn").addEventListener("click", (e) => {
+        downloadIconPng(512, "rounded", "icon-512.png", e.currentTarget);
+      });
+      document.getElementById("dlIconMaskBtn").addEventListener("click", (e) => {
+        downloadIconPng(512, "maskable", "icon-maskable-512.png", e.currentTarget);
+      });
+      document.getElementById("dlAppleIconBtn").addEventListener("click", (e) => {
+        downloadIconPng(180, "full", "apple-touch-icon.png", e.currentTarget);
+      });
+      document.getElementById("dlManifestBtn").addEventListener("click", (e) => {
+        const json = JSON.stringify(PWA_MANIFEST_OBJ, null, 2) + "\n";
+        triggerDownloadBlob(new Blob([json], { type: "application/manifest+json;charset=utf-8" }), "manifest.json", e.currentTarget);
+      });
+      document.getElementById("dlSwBtn").addEventListener("click", (e) => {
+        triggerDownloadBlob(new Blob([PWA_SW_CODE], { type: "text/javascript;charset=utf-8" }), "sw.js", e.currentTarget);
+      });
+      document.getElementById("dlIconSvgBtn").addEventListener("click", (e) => {
+        triggerDownloadBlob(new Blob([PWA_ICON_SVG], { type: "image/svg+xml;charset=utf-8" }), "icon.svg", e.currentTarget);
+      });
+      document.getElementById("dlAllZipBtn").addEventListener("click", (e) => {
+        downloadAllPwaZip(e.currentTarget);
+      });
+
       // Kliknięcie dowolnego dnia w widoku rocznym lub miesięcznym
-      document.addEventListener("click", (e) => {
-        const cell = e.target.closest("[data-date]");
-        if (cell) selectDay(cell.getAttribute("data-date"));
+      ["yearView", "monthView"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", (e) => {
+          const cell = e.target.closest("[data-date]");
+          if (!cell) return;
+          selectDay(cell.dataset.date);
+        });
       });
 
-      // Inline edytor dnia
-      document.getElementById("saveDayTopBtn").addEventListener("click", saveSelectedDay);
+      // Edytor dnia w górnym pasku
+      document.getElementById("saveDayTopBtn").addEventListener("click", () => saveDayTop());
       document.getElementById("dayCommentTop").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") saveSelectedDay();
+        if (e.key === "Enter") {
+          e.preventDefault();
+          saveDayTop();
+        }
       });
-      document.getElementById("cancelDayEditBtn").addEventListener("click", () => {
+      document.getElementById("cancelDayTopBtn").addEventListener("click", () => {
         selectedDate = null;
-        updateTopBarLayout();
         applyCrosshairHighlight();
+        updateTopBarLayout();
       });
-
-      // Responzywne przełączanie układu paska górnego przy zmianie rozmiaru okna
-      window.addEventListener("resize", updateTopBarLayout);
 
       // Logowanie / Wylogowanie
       document.getElementById("openLoginBtn").addEventListener("click", () => {
         document.getElementById("loginError").classList.add("hidden");
+        document.getElementById("pinInput").value = "";
         document.getElementById("loginModal").classList.remove("hidden");
-        if (IS_FB_CONFIGURED) {
-          const inp = document.getElementById("pinInput");
-          inp.value = "";
-          setTimeout(() => inp.focus(), 50);
-        }
+        if (fbAvailable) setTimeout(() => document.getElementById("pinInput").focus(), 60);
       });
       document.getElementById("closeLoginBtn").addEventListener("click", () => {
         document.getElementById("loginModal").classList.add("hidden");
@@ -2143,265 +3133,112 @@
       });
       document.getElementById("pinLoginForm").addEventListener("submit", handlePinLogin);
 
-      // Przyciski trybu podglądu (bez Firebase)
       document.getElementById("demoOwnerBtn").addEventListener("click", () => {
         currentRole = "owner";
         document.getElementById("loginModal").classList.add("hidden");
-        showToast("Tryb podglądu: Karol (zmiany działają tymczasowo)", "warn");
-        if (selectedDate) selectDay(selectedDate);
         renderAll();
+        if (selectedDate) selectDay(selectedDate);
+        showToast("Tryb podglądu lokalnego: Właściciel", "info");
       });
       document.getElementById("demoWifeBtn").addEventListener("click", () => {
         currentRole = "wife";
         document.getElementById("loginModal").classList.add("hidden");
-        showToast("Tryb podglądu: Ania (tylko komentarze)", "warn");
-        if (selectedDate) selectDay(selectedDate);
         renderAll();
+        if (selectedDate) selectDay(selectedDate);
+        showToast("Tryb podglądu lokalnego: Partner", "info");
       });
 
       document.getElementById("logoutBtn").addEventListener("click", async () => {
-        if (fbAuth && fbUser) {
-          await signOut(fbAuth).catch(() => {});
+        payslipUnlocked = false;
+        document.getElementById("payslipModal").classList.add("hidden");
+        document.getElementById("settingsModal").classList.add("hidden");
+        if (fbAvailable && fbMod && fbAuth && fbUser) {
+          try { await fbMod.signOut(fbAuth); } catch (err) {}
         } else {
           currentRole = null;
-          payslipUnlocked = false;
-          document.getElementById("payslipModal").classList.add("hidden");
-          document.getElementById("settingsModal").classList.add("hidden");
           renderAll();
         }
-        showToast("Wylogowano", "info");
+        selectedDate = null;
+        applyCrosshairHighlight();
+        updateTopBarLayout();
+        showToast("Wylogowano.", "info");
       });
 
-      // Ustawienia (wyłącznie Karol)
-      document.getElementById("openSettingsBtn").addEventListener("click", () => {
-        if (currentRole !== "owner") return;
-        const today = selectedDate || todayISO();
-        if (!document.getElementById("anchorDateInput").value) document.getElementById("anchorDateInput").value = today;
-        if (!document.getElementById("regenFrom").value) document.getElementById("regenFrom").value = today;
-        renderSettingsFields();
-        renderAnchorList();
-        document.getElementById("settingsStatusMsg").textContent = "";
-        document.getElementById("settingsModal").classList.remove("hidden");
-      });
-      document.getElementById("closeSettingsBtn").addEventListener("click", () => {
-        document.getElementById("settingsModal").classList.add("hidden");
-      });
-      document.getElementById("settingsModal").addEventListener("click", (e) => {
-        if (e.target.id === "settingsModal") e.target.classList.add("hidden");
-      });
-
-      // Szybka edycja zakresu dat
-      document.getElementById("rangeApplyBtn").addEventListener("click", async () => {
-        if (currentRole !== "owner") return;
-        const from = document.getElementById("rangeFrom").value;
-        const to = document.getElementById("rangeTo").value;
-        const code = document.getElementById("rangeCode").value;
-        if (!from || !to || from > to) {
-          showToast("Podaj poprawny zakres dat.", "warn");
-          return;
-        }
-        const span = diffDaysISO(from, to);
-        if (span > 400) {
-          showToast("Zakres nie może przekraczać 400 dni naraz.", "warn");
-          return;
-        }
-        let cur = from;
-        while (cur <= to) {
-          if (code) state.overrides[cur] = code;
-          else delete state.overrides[cur];
-          cur = addDaysISO(cur, 1);
-        }
-        renderAll();
-        await savePublicSchedule();
-        showToast(`Ustawiono zakres ${from} – ${to}`, "ok");
-      });
-
-      // Punkty startowe cyklu (korekty HR po świętach)
-      document.getElementById("addAnchorBtn").addEventListener("click", async () => {
-        if (currentRole !== "owner") return;
-        const dt = document.getElementById("anchorDateInput").value;
-        const idx = Number(document.getElementById("anchorPosSelect").value);
-        if (!dt) { showToast("Wybierz datę przesunięcia.", "warn"); return; }
-        state.shiftAnchors = state.shiftAnchors.filter((a) => a.date !== dt);
-        state.shiftAnchors.push({ date: dt, index: idx, note: "Przesunięcie HR" });
-        state.shiftAnchors.sort((a, b) => a.date.localeCompare(b.date));
-        renderAnchorList();
-        renderAll();
-        await savePublicSchedule();
-        showToast(`Ustawiono nowy punkt cyklu od ${dt}`, "ok");
-      });
-
-      async function shiftBy(delta) {
-        if (currentRole !== "owner") return;
-        const dt = document.getElementById("anchorDateInput").value;
-        if (!dt) { showToast("Wybierz datę przesunięcia.", "warn"); return; }
-        const curIdx = cycleIndexOf(dt);
-        // Przesunięcie zmian o +1 dzień w kalendarzu oznacza cofnięcie indeksu w tym dniu o -1
-        const newIdx = ((curIdx - delta) % 8 + 8) % 8;
-        const oldCode = CYCLE[curIdx];
-        const newCode = CYCLE[newIdx];
-        const ok = await askConfirm(
-          "Przesunięcie cyklu zmian",
-          `Od dnia ${dt} cykl zostanie przesunięty o ${delta > 0 ? "+1" : "-1"} dzień (zamiast ${oldCode} zacznie się ${newCode}). Kontynuować?`,
-          "Przesuń"
-        );
-        if (!ok) return;
-        state.shiftAnchors = state.shiftAnchors.filter((a) => a.date !== dt);
-        state.shiftAnchors.push({ date: dt, index: newIdx, note: `Przesunięcie ${delta > 0 ? "+1" : "-1"} dz.` });
-        state.shiftAnchors.sort((a, b) => a.date.localeCompare(b.date));
-        renderAnchorList();
-        renderAll();
-        await savePublicSchedule();
-        showToast(`Przesunięto cykl od ${dt}`, "ok");
-      }
-
-      document.getElementById("shiftMinusBtn").addEventListener("click", () => shiftBy(-1));
-      document.getElementById("shiftPlusBtn").addEventListener("click", () => shiftBy(1));
-
-      document.getElementById("anchorList").addEventListener("click", async (e) => {
-        const btn = e.target.closest("[data-del-anchor]");
-        if (!btn || currentRole !== "owner") return;
-        const dt = btn.getAttribute("data-del-anchor");
-        if (state.shiftAnchors.length <= 1) return;
-        state.shiftAnchors = state.shiftAnchors.filter((a) => a.date !== dt);
-        renderAnchorList();
-        renderAll();
-        await savePublicSchedule();
-        showToast(`Usunięto przesunięcie z ${dt}`, "ok");
-      });
-
-      // Regeneracja grafiku od daty
-      document.getElementById("regenBtn").addEventListener("click", async () => {
-        if (currentRole !== "owner") return;
-        const from = document.getElementById("regenFrom").value;
-        const clearAnch = document.getElementById("regenClearAnchors").checked;
-        if (!from) { showToast("Wybierz datę regeneracji.", "warn"); return; }
-        const ok = await askConfirm(
-          "Regeneracja grafiku",
-          `Wyczyścić ręczne nadpisania zmian od ${from} wzwyż${clearAnch ? " wraz z przesunięciami cyklu od tej daty" : ""}? Komentarze zostaną zachowane.`,
-          "Regeneruj"
-        );
-        if (!ok) return;
-        Object.keys(state.overrides).forEach((ds) => { if (ds >= from) delete state.overrides[ds]; });
-        if (clearAnch) {
-          const kept = state.shiftAnchors.filter((a) => a.date < from);
-          state.shiftAnchors = kept.length ? kept : [DEFAULT_ANCHOR];
-          renderAnchorList();
-        }
-        renderAll();
-        await savePublicSchedule();
-        showToast(`Zregenerowano grafik od ${from}`, "ok");
-      });
-
-      // Eksport JSON
-      document.getElementById("exportBtn").addEventListener("click", () => {
-        if (currentRole !== "owner") return;
-        const payload = {
-          version: 2,
-          exportedAt: new Date().toISOString(),
-          overrides: state.overrides,
-          shiftAnchors: state.shiftAnchors,
-          comments: state.comments,
-          settings: state.settings,
-          monthSettings: state.monthSettings
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `harmonogram-kopia-${todayISO()}.json`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        showToast("Pobrano kopię zapasową JSON", "ok");
-      });
-
-      // Import JSON (obsługuje migrację starego pliku z kodem S -> Ś)
-      document.getElementById("importFile").addEventListener("change", (e) => {
-        if (currentRole !== "owner" || !e.target.files[0]) return;
-        const reader = new FileReader();
-        reader.onload = async () => {
-          try {
-            const data = JSON.parse(reader.result);
-            const ok = await askConfirm(
-              "Import kopii zapasowej",
-              "Zastąpić obecne dane danymi z wybranego pliku JSON? Stare kody 'S' zostaną automatycznie zamienione na 'Ś'.",
-              "Importuj"
-            );
-            if (!ok) return;
-
-            const ov = {};
-            Object.entries(data.overrides || {}).forEach(([k, v]) => { ov[k] = normalizeCode(v); });
-            state.overrides = ov;
-            state.shiftAnchors = Array.isArray(data.shiftAnchors) && data.shiftAnchors.length
-              ? data.shiftAnchors
-              : [DEFAULT_ANCHOR];
-            state.comments = data.comments || {};
-            const flags = {};
-            Object.keys(state.comments).forEach((k) => { if (state.comments[k]) flags[k] = true; });
-            state.commentFlags = flags;
-            state.monthSettings = data.monthSettings || {};
-            // Zachowaj wyłącznie znane pola ustawień (bez starych PIN-ów!)
-            const nextSettings = { ...DEFAULT_SETTINGS };
-            Object.keys(DEFAULT_SETTINGS).forEach((k) => {
-              if (data.settings && data.settings[k] !== undefined) nextSettings[k] = data.settings[k];
-            });
-            state.settings = nextSettings;
-
-            renderSettingsFields();
-            renderAnchorList();
-            renderAll();
-            await Promise.all([savePublicSchedule(), savePublicFlags(), saveNotes(), savePrivateData()]);
-            showToast("Zaimportowano i zsynchronizowano kopię", "ok");
-          } catch (err) {
-            showToast("Nieprawidłowy plik JSON: " + err.message, "err");
-          } finally {
-            e.target.value = "";
-          }
-        };
-        reader.readAsText(e.target.files[0]);
-      });
-
-      // Zapis ustawień głównych
-      document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
-        if (currentRole !== "owner") return;
-        SETTING_FIELDS.forEach(([key, , type]) => {
-          const el = document.getElementById(`cfg_${key}`);
-          if (!el) return;
-          state.settings[key] = type === "number" ? (Number(el.value) || 0) : el.value;
-        });
-        document.getElementById("settingsStatusMsg").textContent = "Zapisano!";
-        renderAll();
-        await savePrivateData();
-        showToast("Ustawienia zapisane", "ok");
-      });
-
-      // Zmiana PIN-u Karola
-      document.getElementById("saveOwnerPinBtn").addEventListener("click", async () => {
-        const oldEl = document.getElementById("ownerOldPin");
-        const newEl = document.getElementById("ownerNewPin");
-        const ok = await changeCurrentUserPin(oldEl.value.trim(), newEl.value.trim(), document.getElementById("ownerPinMsg"));
-        if (ok) { oldEl.value = ""; newEl.value = ""; }
-      });
-
-      // Zmiana PIN-u Ani
+      // Zmiana PIN-u partnera
       document.getElementById("openPartnerPinBtn").addEventListener("click", () => {
+        document.getElementById("partnerOldPin").value = "";
+        document.getElementById("partnerNewPin").value = "";
         document.getElementById("partnerPinMsg").classList.add("hidden");
         document.getElementById("partnerPinModal").classList.remove("hidden");
       });
       document.getElementById("closePartnerPinBtn").addEventListener("click", () => {
         document.getElementById("partnerPinModal").classList.add("hidden");
       });
+      document.getElementById("partnerPinModal").addEventListener("click", (e) => {
+        if (e.target.id === "partnerPinModal") e.target.classList.add("hidden");
+      });
       document.getElementById("savePartnerPinBtn").addEventListener("click", async () => {
-        const oldEl = document.getElementById("partnerOldPin");
-        const newEl = document.getElementById("partnerNewPin");
-        const ok = await changeCurrentUserPin(oldEl.value.trim(), newEl.value.trim(), document.getElementById("partnerPinMsg"));
-        if (ok) { oldEl.value = ""; newEl.value = ""; }
+        const ok = await changeOwnPin(
+          document.getElementById("partnerOldPin").value.trim(),
+          document.getElementById("partnerNewPin").value.trim(),
+          document.getElementById("partnerPinMsg")
+        );
+        if (ok) {
+          document.getElementById("partnerOldPin").value = "";
+          document.getElementById("partnerNewPin").value = "";
+        }
+      });
+
+      // Ustawienia właściciela
+      document.getElementById("openSettingsBtn").addEventListener("click", openSettingsModal);
+      document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+        document.getElementById("settingsModal").classList.add("hidden");
+      });
+      document.getElementById("settingsModal").addEventListener("click", (e) => {
+        if (e.target.id === "settingsModal") e.target.classList.add("hidden");
+      });
+      document.getElementById("rangeApplyBtn").addEventListener("click", applyRange);
+      document.getElementById("addAnchorBtn").addEventListener("click", addAnchor);
+      document.getElementById("shiftMinusBtn").addEventListener("click", () => shiftCycleBy(-1));
+      document.getElementById("shiftPlusBtn").addEventListener("click", () => shiftCycleBy(1));
+      document.getElementById("anchorList").addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-del-anchor]");
+        if (!btn || currentRole !== "owner") return;
+        const idx = Number(btn.dataset.delAnchor);
+        const list = getSortedAnchors();
+        if (list.length <= 1) return;
+        list.splice(idx, 1);
+        state.shiftAnchors = list.length ? list : [DEFAULT_ANCHOR];
+        await savePublicSchedule();
+        renderAnchorList();
+        renderAll();
+        showToast("Usunięto punkt cyklu.", "ok");
+      });
+      document.getElementById("regenBtn").addEventListener("click", regenerateSchedule);
+      document.getElementById("exportBtn").addEventListener("click", exportJson);
+      document.getElementById("importFile").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        importJson(file);
+        e.target.value = "";
+      });
+      document.getElementById("saveSettingsBtn").addEventListener("click", saveSettings);
+      document.getElementById("saveOwnerPinBtn").addEventListener("click", async () => {
+        const ok = await changeOwnPin(
+          document.getElementById("ownerOldPin").value.trim(),
+          document.getElementById("ownerNewPin").value.trim(),
+          document.getElementById("ownerPinMsg")
+        );
+        if (ok) {
+          document.getElementById("ownerOldPin").value = "";
+          document.getElementById("ownerNewPin").value = "";
+        }
       });
 
       // Pasek płacowy
       document.getElementById("openPayslipBtn").addEventListener("click", () => {
-        document.getElementById("settingsModal").classList.add("hidden");
         if (currentRole !== "owner") return;
         payslipUnlocked = true;
+        document.getElementById("settingsModal").classList.add("hidden");
         document.getElementById("payslipModal").classList.remove("hidden");
         renderPayslipModal();
       });
@@ -2415,8 +3252,6 @@
           e.target.classList.add("hidden");
         }
       });
-      document.getElementById("printPayslipBtn").addEventListener("click", () => window.print());
-
       document.getElementById("payPrevMonthBtn").addEventListener("click", () => {
         const p = addMonths(viewYear, viewMonth, -1);
         viewYear = p.y; viewMonth = p.m;
@@ -2427,61 +3262,627 @@
         viewYear = n.y; viewMonth = n.m;
         renderAll();
       });
+      document.getElementById("printPayslipBtn").addEventListener("click", () => window.print());
+      document.getElementById("saveMonthBtn").addEventListener("click", saveMonthSettings);
 
-      // Szybkie przyciski 0 / 200 / 400 dla karty Benefit
       document.querySelectorAll("[data-quick-card]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          document.getElementById("msBenefitCard").value = btn.getAttribute("data-quick-card");
+          document.getElementById("msBenefitCard").value = btn.dataset.quickCard;
         });
       });
       document.querySelectorAll("[data-quick-tax]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          document.getElementById("msBenefitTax").value = btn.getAttribute("data-quick-tax");
+          document.getElementById("msBenefitTax").value = btn.dataset.quickTax;
         });
-      });
-
-      // Zapis danych wybranego miesiąca
-      document.getElementById("saveMonthBtn").addEventListener("click", async () => {
-        if (currentRole !== "owner") return;
-        const key = monthKey(viewYear, viewMonth);
-        state.monthSettings[key] = {
-          bonus: Number(document.getElementById("msBonus").value) || 0,
-          ppi: Number(document.getElementById("msPpi").value) || 0,
-          overtimeExtraHours: Number(document.getElementById("msOtExtra").value) || 0,
-          benefitCard: Number(document.getElementById("msBenefitCard").value) || 0,
-          benefitTaxable: Number(document.getElementById("msBenefitTax").value) || 0,
-          sickBenefit: Number(document.getElementById("msSick").value) || 0,
-          baseCorrection: Number(document.getElementById("msBaseCorr").value) || 0
-        };
-        renderPayslipModal();
-        await savePrivateData();
-        showToast(`Zapisano składniki za ${MONTH_NAMES[viewMonth - 1]} ${viewYear}`, "ok");
       });
 
       // Modal potwierdzenia
       document.getElementById("confirmCancelBtn").addEventListener("click", () => finishConfirm(false));
       document.getElementById("confirmOkBtn").addEventListener("click", () => finishConfirm(true));
+      document.getElementById("confirmModal").addEventListener("click", (e) => {
+        if (e.target.id === "confirmModal") finishConfirm(false);
+      });
+
+      // Reakcja na zmianę rozmiaru ekranu / obrót telefonu
+      window.addEventListener("resize", () => {
+        updateTopBarLayout();
+        if (selectedDate && viewMode === "year") applyCrosshairHighlight();
+      });
 
       // Klawisz Esc zamyka aktywne okna
       document.addEventListener("keydown", (e) => {
         if (e.key !== "Escape") return;
         if (!document.getElementById("confirmModal").classList.contains("hidden")) return finishConfirm(false);
+        summaryOpen = false;
         payslipUnlocked = false;
+        document.getElementById("summaryModal").classList.add("hidden");
         document.getElementById("payslipModal").classList.add("hidden");
         document.getElementById("settingsModal").classList.add("hidden");
         document.getElementById("loginModal").classList.add("hidden");
         document.getElementById("partnerPinModal").classList.add("hidden");
+        document.getElementById("installModal").classList.add("hidden");
       });
     }
 
     /* =========================================================================
-       14. START APLIKACJI
+       13. LOGO (CANVAS PNG), MANIFEST, SERVICE WORKER I INSTALACJA PWA
+       ========================================================================= */
+    const PWA_MANIFEST_OBJ = {
+      id: "/harmonogram/",
+      name: "Harmonogram Zmian",
+      short_name: "Harmonogram",
+      description: "Grafik zmian 4-brygadowy, wolne weekendy, urlop i nadgodziny",
+      start_url: "./",
+      scope: "./",
+      display: "standalone",
+      display_override: ["standalone", "minimal-ui"],
+      orientation: "any",
+      background_color: "#f4f1ea",
+      theme_color: "#2f5d50",
+      lang: "pl",
+      icons: [
+        { src: "./icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: "./icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: "./icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
+      ]
+    };
+
+    const PWA_SW_CODE = `/* Service Worker aplikacji Harmonogram Zmian (bezpieczny dla Firebase Auth i Firestore) */
+const CACHE_NAME = "harmonogram-v2-shell-2";
+const SHELL_FILES = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png",
+  "./apple-touch-icon.png"
+];
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.allSettled(
+        SHELL_FILES.map((url) =>
+          fetch(url, { cache: "no-cache" })
+            .then((res) => (res.ok ? cache.put(url, res) : null))
+            .catch(() => null)
+        )
+      );
+    })
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith("harmonogram-v2-") && k !== CACHE_NAME)
+            .map((k) => caches.delete(k))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch (e) {
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
+
+  if (req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/")) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((m) => m || caches.match("./index.html")))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      const net = fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || net;
+    })
+  );
+});
+`;
+
+    let deferredInstallPrompt = null;
+
+    function roundedRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function drawAppLogoToCanvas(canvas, variant = "rounded") {
+      const size = canvas.width;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.scale(size / 512, size / 512);
+
+      if (variant === "rounded") {
+        roundedRectPath(ctx, 0, 0, 512, 512, 112);
+        ctx.clip();
+      }
+      const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
+      bgGrad.addColorStop(0, "#35695a");
+      bgGrad.addColorStop(1, "#1c3b32");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      const glow = ctx.createRadialGradient(110, 90, 20, 110, 90, 320);
+      glow.addColorStop(0, "rgba(255, 255, 255, 0.13)");
+      glow.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 512, 512);
+
+      if (variant === "maskable") {
+        ctx.translate(256, 256);
+        ctx.scale(0.72, 0.72);
+        ctx.translate(-256, -256);
+      } else if (variant === "full") {
+        ctx.translate(256, 256);
+        ctx.scale(0.88, 0.88);
+        ctx.translate(-256, -256);
+      }
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 12;
+      roundedRectPath(ctx, 82, 108, 348, 312, 42);
+      ctx.fillStyle = "#fdfbf7";
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundedRectPath(ctx, 82, 108, 348, 312, 42);
+      ctx.clip();
+      const hdrGrad = ctx.createLinearGradient(82, 108, 430, 194);
+      hdrGrad.addColorStop(0, "#fbbf24");
+      hdrGrad.addColorStop(1, "#d97706");
+      ctx.fillStyle = hdrGrad;
+      ctx.fillRect(82, 108, 348, 86);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
+      ctx.fillRect(82, 108, 348, 18);
+      ctx.fillStyle = "rgba(120, 53, 15, 0.2)";
+      ctx.fillRect(82, 190, 348, 4);
+      ctx.restore();
+
+      [163, 323].forEach((rx) => {
+        roundedRectPath(ctx, rx, 74, 26, 66, 13);
+        ctx.fillStyle = "#fdfbf7";
+        ctx.fill();
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = "#78350f";
+        ctx.stroke();
+      });
+
+      const drawTile = (x, y, w, h, bg, txt, txtColor) => {
+        roundedRectPath(ctx, x, y, w, h, 14);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        if (txt === "dot") {
+          ctx.beginPath();
+          ctx.arc(x + w / 2, y + h / 2, 9, 0, Math.PI * 2);
+          ctx.fillStyle = "#a8a29e";
+          ctx.fill();
+        } else if (txt) {
+          ctx.fillStyle = txtColor;
+          ctx.font = "800 44px Inter, system-ui, -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(txt, x + w / 2, y + h / 2 + 2);
+        }
+      };
+
+      drawTile(108, 220, 65, 79, "#93c5fd", "A", "#0f3b6d");
+      drawTile(185, 220, 65, 79, "#93c5fd", "A", "#0f3b6d");
+      drawTile(262, 220, 65, 79, "#f5eedc", "dot", null);
+      drawTile(339, 220, 65, 79, "#1d4ed8", "B", "#ffffff");
+
+      drawTile(108, 315, 65, 79, "#1d4ed8", "B", "#ffffff");
+      drawTile(185, 315, 65, 79, "#f5eedc", "dot", null);
+
+      roundedRectPath(ctx, 262, 315, 142, 79, 18);
+      ctx.fillStyle = "#fef9c3";
+      ctx.fill();
+      ctx.lineWidth = 11;
+      ctx.strokeStyle = "#eab308";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(311, 356);
+      ctx.lineTo(327, 372);
+      ctx.lineTo(358, 338);
+      ctx.lineWidth = 12;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#16a34a";
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function isStandaloneMode() {
+      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    }
+
+    function updateInstallUI() {
+      const btn = document.getElementById("pwaInstallBtn");
+      const statusEl = document.getElementById("pwaStatusNote");
+      if (!btn || !statusEl) return;
+
+      if (isStandaloneMode()) {
+        btn.classList.add("hidden");
+        statusEl.className = "mb-3 text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 text-center";
+        statusEl.textContent = "✓ Aplikacja działa już w trybie zainstalowanym (bez okna przeglądarki).";
+        statusEl.classList.remove("hidden");
+        return;
+      }
+
+      if (deferredInstallPrompt) {
+        btn.classList.remove("hidden");
+        statusEl.className = "mb-3 text-xs font-medium text-forest bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2 text-center";
+        statusEl.textContent = "Gotowe do instalacji jednym kliknięciem na tym urządzeniu.";
+        statusEl.classList.remove("hidden");
+      } else {
+        btn.classList.add("hidden");
+        statusEl.className = "mb-3 text-xs text-stone-600 bg-stone-50 border border-sandLine rounded-xl px-3 py-2 text-center leading-relaxed";
+        statusEl.innerHTML = "Aby instalacja na pełnym ekranie działała z tą ikoną, wrzuć pliki z paczki ZIP do folderu <b>harmonogram/</b> na GitHubie — lub użyj menu przeglądarki.";
+        statusEl.classList.remove("hidden");
+      }
+    }
+
+    function renderInstallPreview() {
+      const cv = document.getElementById("logoPreviewCanvas");
+      if (cv) drawAppLogoToCanvas(cv, "rounded");
+      const cvMask = document.getElementById("logoMaskPreviewCanvas");
+      if (cvMask) drawAppLogoToCanvas(cvMask, "maskable");
+      updateInstallUI();
+    }
+
+    function triggerDownloadBlob(blob, filename, btnEl) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 300);
+      if (btnEl) {
+        const mark = btnEl.querySelector(".dl-check");
+        if (mark) mark.classList.remove("hidden");
+      }
+      showToast(`Pobrano: ${filename}`, "ok");
+    }
+
+    function downloadIconPng(size, variant, filename, btnEl) {
+      const cv = document.createElement("canvas");
+      cv.width = size;
+      cv.height = size;
+      drawAppLogoToCanvas(cv, variant);
+      cv.toBlob((blob) => {
+        if (!blob) {
+          showToast("Nie udało się wygenerować pliku PNG.", "err");
+          return;
+        }
+        triggerDownloadBlob(blob, filename, btnEl);
+      }, "image/png");
+    }
+
+    // Wektorowe logo aplikacji (identyczne jak plik icon.svg) dołączane do paczki ZIP
+    const PWA_ICON_SVG = `<!-- Wektorowe logo aplikacji Harmonogram Zmian (spójne z paletą kalendarza: A/B niebieskie, W kremowe, wolny weekend w żółtej ramce) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Logo Harmonogram Zmian">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#35695a"/>
+      <stop offset="100%" stop-color="#1c3b32"/>
+    </linearGradient>
+    <radialGradient id="glowGrad" cx="22%" cy="18%" r="62%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hdrGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <clipPath id="outerClip">
+      <rect width="512" height="512" rx="112"/>
+    </clipPath>
+    <clipPath id="cardClip">
+      <rect x="82" y="108" width="348" height="312" rx="42"/>
+    </clipPath>
+    <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <g clip-path="url(#outerClip)">
+    <rect width="512" height="512" fill="url(#bgGrad)"/>
+    <rect width="512" height="512" fill="url(#glowGrad)"/>
+    <g filter="url(#cardShadow)">
+      <rect x="82" y="108" width="348" height="312" rx="42" fill="#fdfbf7"/>
+    </g>
+    <g clip-path="url(#cardClip)">
+      <rect x="82" y="108" width="348" height="86" fill="url(#hdrGrad)"/>
+      <rect x="82" y="108" width="348" height="18" fill="#ffffff" fill-opacity="0.2"/>
+      <rect x="82" y="190" width="348" height="4" fill="#78350f" fill-opacity="0.2"/>
+    </g>
+    <rect x="163" y="74" width="26" height="66" rx="13" fill="#fdfbf7" stroke="#78350f" stroke-width="8"/>
+    <rect x="323" y="74" width="26" height="66" rx="13" fill="#fdfbf7" stroke="#78350f" stroke-width="8"/>
+    <rect x="108" y="220" width="65" height="79" rx="14" fill="#93c5fd"/>
+    <text x="140.5" y="261.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="44" font-weight="800" fill="#0f3b6d">A</text>
+    <rect x="185" y="220" width="65" height="79" rx="14" fill="#93c5fd"/>
+    <text x="217.5" y="261.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="44" font-weight="800" fill="#0f3b6d">A</text>
+    <rect x="262" y="220" width="65" height="79" rx="14" fill="#f5eedc"/>
+    <circle cx="294.5" cy="259.5" r="9" fill="#a8a29e"/>
+    <rect x="339" y="220" width="65" height="79" rx="14" fill="#1d4ed8"/>
+    <text x="371.5" y="261.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="44" font-weight="800" fill="#ffffff">B</text>
+    <rect x="108" y="315" width="65" height="79" rx="14" fill="#1d4ed8"/>
+    <text x="140.5" y="356.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="44" font-weight="800" fill="#ffffff">B</text>
+    <rect x="185" y="315" width="65" height="79" rx="14" fill="#f5eedc"/>
+    <circle cx="217.5" cy="354.5" r="9" fill="#a8a29e"/>
+    <rect x="262" y="315" width="142" height="79" rx="18" fill="#fef9c3" stroke="#eab308" stroke-width="11"/>
+    <path d="M311 356 L327 372 L358 338" fill="none" stroke="#16a34a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
+`;
+
+    // Tablica CRC-32 (IEEE 802.3) dla bezbibliotecznego pakowania ZIP (metoda STORE)
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let j = 0; j < 8; j++) {
+          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32Bytes(bytes) {
+      let crc = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    // Buduje standardowe archiwum ZIP (STORE / bez kompresji, UTF-8, kompatybilne z Windows/ChromeOS/macOS/Android/iOS)
+    function buildZipBlob(files) {
+      const enc = new TextEncoder();
+      const dt = new Date();
+      const dosTime = ((dt.getHours() & 0x1f) << 11) | ((dt.getMinutes() & 0x3f) << 5) | ((dt.getSeconds() >> 1) & 0x1f);
+      const dosDate = (((Math.max(1980, dt.getFullYear()) - 1980) & 0x7f) << 9) | (((dt.getMonth() + 1) & 0x0f) << 5) | (dt.getDate() & 0x1f);
+
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+      let centralSize = 0;
+
+      for (const file of files) {
+        const nameBytes = enc.encode(file.name);
+        const data = file.data;
+        const crc = crc32Bytes(data);
+
+        // Nagłówek lokalny pliku (30 B + nazwa)
+        const lh = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // flaga UTF-8
+        lv.setUint16(8, 0, true);      // STORE (brak kompresji)
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        lh.set(nameBytes, 30);
+
+        // Nagłówek katalogu centralnego (46 B + nazwa)
+        const ch = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        ch.set(nameBytes, 46);
+
+        localParts.push(lh, data);
+        centralParts.push(ch);
+        offset += lh.length + data.length;
+        centralSize += ch.length;
+      }
+
+      // Rekord końca katalogu centralnego (EOCD, 22 B)
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, eocd], { type: "application/zip" });
+    }
+
+    // Renderuje pojedynczą ikonę PNG na canvas i zwraca jako Uint8Array
+    function canvasPngBytes(size, variant) {
+      return new Promise((resolve, reject) => {
+        const cv = document.createElement("canvas");
+        cv.width = size;
+        cv.height = size;
+        drawAppLogoToCanvas(cv, variant);
+        cv.toBlob(async (blob) => {
+          if (!blob) {
+            reject(new Error("Nie udało się wygenerować pliku PNG."));
+            return;
+          }
+          try {
+            const buf = await blob.arrayBuffer();
+            resolve(new Uint8Array(buf));
+          } catch (err) {
+            reject(err);
+          }
+        }, "image/png");
+      });
+    }
+
+    // Pakuje wszystkie pliki PWA (+ czysty index.html, gdy strona działa na HTTP/HTTPS) do jednego ZIP-a
+    async function downloadAllPwaZip(btnEl) {
+      const origHtml = btnEl ? btnEl.innerHTML : "";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = "<span>⏳</span><span>Generowanie archiwum ZIP…</span>";
+      }
+      try {
+        const enc = new TextEncoder();
+        const [png192, png512, pngMask, pngApple] = await Promise.all([
+          canvasPngBytes(192, "rounded"),
+          canvasPngBytes(512, "rounded"),
+          canvasPngBytes(512, "maskable"),
+          canvasPngBytes(180, "full")
+        ]);
+
+        const files = [
+          { name: "icon-192.png", data: png192 },
+          { name: "icon-512.png", data: png512 },
+          { name: "icon-maskable-512.png", data: pngMask },
+          { name: "apple-touch-icon.png", data: pngApple },
+          { name: "manifest.json", data: enc.encode(JSON.stringify(PWA_MANIFEST_OBJ, null, 2) + "\n") },
+          { name: "sw.js", data: enc.encode(PWA_SW_CODE) },
+          { name: "icon.svg", data: enc.encode(PWA_ICON_SVG) }
+        ];
+
+        // Dołącza czysty plik źródłowy index.html tylko gdy jest dostępny przez HTTP(S) (nie nadpisuje zmutowanym DOM)
+        let includedIndex = false;
+        if (location.protocol === "https:" || location.protocol === "http:") {
+          try {
+            const res = await fetch("./index.html", { cache: "no-store" });
+            if (res.ok) {
+              const htmlText = await res.text();
+              if (htmlText.includes("<!DOCTYPE html>") && htmlText.includes("FIREBASE_CONFIG_V2")) {
+                files.unshift({ name: "index.html", data: enc.encode(htmlText) });
+                includedIndex = true;
+              }
+            }
+          } catch (fetchErr) {
+            // W trybie offline lub podglądu iframe pomijamy index.html
+          }
+        }
+
+        const zipBlob = buildZipBlob(files);
+        triggerDownloadBlob(zipBlob, "harmonogram-pwa.zip", null);
+        document.querySelectorAll("#installModal .dl-check").forEach((m) => m.classList.remove("hidden"));
+        showToast(
+          includedIndex
+            ? "Pobrano harmonogram-pwa.zip (8 plików — z index.html)."
+            : "Pobrano harmonogram-pwa.zip (7 plików PWA — index.html zapisz z edytora).",
+          "ok"
+        );
+      } catch (err) {
+        showToast("Nie udało się utworzyć archiwum ZIP. Pobierz pliki pojedynczo.", "err");
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = origHtml;
+        }
+      }
+    }
+
+    function initPwa() {
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        updateInstallUI();
+      });
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        updateInstallUI();
+        showToast("Aplikacja Harmonogram została zainstalowana!", "ok");
+      });
+
+      const canRegisterSw =
+        "serviceWorker" in navigator &&
+        ((location.protocol === "https:" && !location.hostname.includes("googleusercontent")) ||
+          location.hostname === "localhost" ||
+          location.hostname === "127.0.0.1");
+      if (canRegisterSw) {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+      }
+
+      renderInstallPreview();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => renderInstallPreview()).catch(() => {});
+      }
+    }
+
+    /* =========================================================================
+       14. START APLIKACJI (render najpierw, Firebase bezpiecznie w tle)
        ========================================================================= */
     fillCodeSelect(document.getElementById("dayCodeTop"), true);
     fillCodeSelect(document.getElementById("rangeCode"), true);
     renderLegend();
     bindEvents();
     renderAll();
+    initPwa();
     initFirebase();
   </script>
 </body>
