@@ -1,0 +1,37 @@
+{
+  "id": "/harmonogram/",
+  "name": "Harmonogram Zmian",
+  "short_name": "Harmonogram",
+  "description": "Grafik zmian 4-brygadowy, wolne weekendy, urlop i nadgodziny",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#f4f1ea",
+  "theme_color": "#2f5d50",
+  "lang": "pl",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
