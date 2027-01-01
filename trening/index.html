@@ -1799,11 +1799,13 @@
          * ============================================================================
          */
         let pendingSeries2ExerciseId = null;
+        let pendingSeries2Step = null;
 
         function openSeries2ConfirmModal(step, fullRepsDone) {
             const ex = step.exercise;
             const loadInfo = getExerciseLoadInfo(ex);
             pendingSeries2ExerciseId = ex.id;
+            pendingSeries2Step = step;
 
             document.getElementById('s2ConfirmTitle').innerText = ex.name;
             document.getElementById('s2ConfirmSubtitle').innerText = fullRepsDone
@@ -1825,6 +1827,40 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             pendingSeries2ExerciseId = null;
+            pendingSeries2Step = null;
+        }
+
+        // Krok Serii 2 przerwany na maksie („Nie dałem rady") liczy się jako
+        // wykonany na potrzeby ukończenia całego treningu, mimo że streak
+        // ćwiczenia wraca do 0 i nie ma awansu obciążenia.
+        function markStepDoneForFullTraining(step) {
+            if (!step) return;
+            if (!appState.completedStepKeys.includes(step.stepKey)) {
+                appState.completedStepKeys.push(step.stepKey);
+            }
+            if ((step.exercise.section || "").toLowerCase() === "hantle") {
+                appState.lastDumbbellConfig = configKeyOf(step.displayLoad, step.displayDesc);
+            }
+            appState.history = Array.isArray(appState.history) ? appState.history : [];
+            appState.history.push({ date: getTodayDateString(), stepKey: step.stepKey, exerciseId: step.exercise.id, load: step.displayLoad, desc: step.displayDesc || "", incompleteMax: true });
+            if (appState.history.length > 2000) appState.history = appState.history.slice(-2000);
+
+            const queue = buildWorkoutQueue();
+            recordFullTrainingDateIfComplete(queue);
+            const currentIdx = queue.findIndex(item => item.stepKey === step.stepKey);
+            let nextStep = null;
+            for (let i = currentIdx + 1; i < queue.length; i++) {
+                if (!appState.completedStepKeys.includes(queue[i].stepKey)) {
+                    nextStep = queue[i];
+                    break;
+                }
+            }
+            if (!nextStep) {
+                nextStep = queue.find(item => !appState.completedStepKeys.includes(item.stepKey)) || queue[0];
+            }
+            if (nextStep) {
+                appState.activeStepKey = nextStep.stepKey;
+            }
         }
 
         function resolveSeries2Progression(success) {
@@ -1854,7 +1890,13 @@
                 }
             } else {
                 ex.streak = 0;
-                showToast(`Licznik progresu zresetowany do 0/3.`);
+                // Nieukończona Seria 2 na maksie: krok zaliczony do
+                // ukończenia treningu (bez awansu obciążenia), żeby po
+                // zrobieniu reszty planu cały trening był pełny.
+                if (pendingSeries2Step && !appState.completedStepKeys.includes(pendingSeries2Step.stepKey)) {
+                    markStepDoneForFullTraining(pendingSeries2Step);
+                }
+                showToast(`Licznik progresu zresetowany do 0/3. Ćwiczenie zaliczone do treningu.`);
             }
 
             saveAppState();
