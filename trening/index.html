@@ -89,7 +89,25 @@
             display: none;
         }
 
-        .active-exercise-card{min-height:230px}
+        
+        .active-exercise-card{height:clamp(330px,54dvh,440px);position:relative}
+        .active-main{display:grid;grid-template-rows:1fr 1fr 1.15fr;height:100%;width:100%;text-align:left;padding:14px 16px;gap:6px}
+        .active-part{min-height:0;overflow:hidden;display:flex;align-items:center}
+        .active-name{font-weight:900;color:#fff;line-height:1.12}
+        .active-notes{font-weight:800;color:#d1fae5;line-height:1.18}
+        .active-bottom{display:grid;grid-template-rows:1fr 1.55fr;min-height:0;gap:4px}
+        .active-desc{color:#fde68a;font-weight:800;line-height:1.15;overflow:hidden;display:flex;align-items:center}
+        .active-info{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-right:58px;min-height:0}
+        .active-cell{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;min-width:0}
+        .active-cell small{font-size:9px;text-transform:uppercase;letter-spacing:.06em;opacity:.65;font-weight:800}
+        .active-cell b{line-height:1.1;overflow-wrap:anywhere;max-height:100%;display:flex;align-items:center;justify-content:center}
+        .active-gear{position:absolute;right:0;bottom:0;width:52px;height:calc(clamp(330px,54dvh,440px)*0.235);background:rgba(0,0,0,.28);border-left:1px solid rgba(255,255,255,.16);border-top:1px solid rgba(255,255,255,.16);border-radius:14px 0 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;z-index:2}
+        .fit-text{overflow:hidden;overflow-wrap:break-word}
+        #workoutOverlay{height:100dvh;max-height:100dvh;overflow:hidden}
+        #woNotesBox{max-height:26dvh;overflow-y:auto;line-height:1.2}
+        #woTitle{line-height:1.15;max-height:24dvh;overflow:hidden}
+        #woTimerClock{font-size:clamp(64px,18vw,96px)}
+
         @page { size: A4 portrait; margin: 7mm; }
         @media print {
             html, body {
@@ -161,7 +179,7 @@
 
             <div class="flex items-center gap-2">
                 <!-- Pigułka postępu dzisiejszej sesji -->
-                <div id="sessionProgressBadge" class="bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-xl text-xs font-extrabold text-slate-200">
+                <div id="sessionProgressBadge" title="Ukończone kroki treningu / wszystkie kroki w kolejce" class="bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-xl text-xs font-extrabold text-slate-200">
                     0 / 0
                 </div>
 
@@ -192,45 +210,46 @@
     </div>
 
     <!-- PEŁNOEKRANOWY STOPER AKTYWNEGO ĆWICZENIA -->
-    <div id="workoutOverlay" class="fixed inset-0 bg-[#090d16] z-50 hidden flex-col justify-between p-4 max-w-lg mx-auto">
+    <div id="workoutOverlay" class="fixed inset-0 bg-[#090d16] z-50 hidden flex-col gap-2 p-3 max-w-lg mx-auto">
         <!-- Nagłówek ćwiczenia podczas pracy -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center shadow-xl">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 text-center shadow-xl shrink min-h-0 overflow-y-auto">
             <div id="woStageBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-2">
                 SERIA 1
             </div>
-            <h2 id="woTitle" class="text-3xl font-black text-white leading-snug mb-3">
+            <h2 id="woTitle" data-fit-max="26" data-fit-min="15" class="fit-text font-black text-white mb-2">
                 Nazwa ćwiczenia
             </h2>
             <div class="flex flex-wrap justify-center gap-2 mb-2">
-                <span id="woSectionPill" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-lg font-bold">Hantle</span>
-                <span id="woLoadPill" class="px-4 py-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xl font-extrabold">1,5 kg</span>
-                <span id="woPositionPill" class="px-4 py-2 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-lg font-bold">Stójka</span>
-                <span id="woFormulaPill" class="px-4 py-2 rounded-xl bg-slate-800 text-white font-mono text-xl font-black">30x(2+0+2)</span>
+                <span id="woSectionPill" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-base font-bold">Hantle</span>
+                <span id="woLoadPill" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-lg font-extrabold">1,5 kg</span>
+                <span id="woPositionPill" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-base font-bold">Stójka</span>
+                <span id="woFormulaPill" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white font-mono text-lg font-black">30x(2+0+2)</span>
             </div>
-            <div id="woLoadDesc" class="text-lg font-semibold text-amber-200/80 mb-1 hidden"></div>
-            <div id="woNotesBox" class="text-2xl font-bold font-medium text-slate-300 bg-slate-950/60 rounded-xl px-3 py-2 mt-2 border border-slate-800/80">
+            <div id="woLoadDesc" data-fit-max="18" data-fit-min="12" class="fit-text font-semibold text-amber-200/80 mb-1 hidden"></div>
+            <div id="woNotesBox" data-fit-max="21" data-fit-min="13" class="fit-text font-bold text-slate-300 bg-slate-950/60 rounded-xl px-3 py-2 mt-2 border border-slate-800/80">
                 Uwagi do ćwiczenia
             </div>
         </div>
 
+
+        <!-- Przycisk ZATRZYMAJ -->
+        <button onclick="handleStopWorkoutClick()"
+            class="w-full h-14 shrink-0 rounded-2xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 active:scale-[0.98] text-white text-lg font-black tracking-widest uppercase shadow-lg shadow-red-950/50 transition">
+            ZATRZYMAJ
+        </button>
         <!-- Centralny zegar fazy -->
-        <div class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-6 text-center shadow-2xl my-auto">
-            <div id="woPhaseLabel" class="text-2xl font-black tracking-widest uppercase text-amber-400 mb-1">
+        <div class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-3 text-center shadow-2xl shrink-0">
+            <div id="woPhaseLabel" class="text-xl font-black tracking-widest uppercase text-amber-400 mb-1">
                 PRZYGOTOWANIE
             </div>
-            <div id="woTimerClock" class="text-[120px] sm:text-[140px] font-black font-mono leading-none text-white my-2">
+            <div id="woTimerClock" class="font-black font-mono leading-none text-white my-1">
                 05
             </div>
-            <div id="woRepCounter" class="text-3xl font-bold text-slate-400">
+            <div id="woRepCounter" class="text-2xl font-bold text-slate-400">
                 Powtórzenia: <span class="text-white font-black">0 / 30</span>
             </div>
         </div>
 
-        <!-- Przycisk ZATRZYMAJ -->
-        <button onclick="handleStopWorkoutClick()"
-            class="w-full h-16 rounded-2xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 active:scale-[0.98] text-white text-xl font-black tracking-widest uppercase shadow-lg shadow-red-950/50 transition">
-            ZATRZYMAJ
-        </button>
     </div>
 
     <!-- MODAL POTWIERDZENIA PROGRESJI PO SERII 2 -->
@@ -1178,6 +1197,20 @@
          * 6. RENDEROWANIE GŁÓWNEJ LISTY ĆWICZEŃ NA EKRANIE TELEFONU
          * ============================================================================
          */
+        function fitTextElement(el) {
+            const max = parseFloat(el.dataset.fitMax || 24), min = parseFloat(el.dataset.fitMin || 11);
+            let size = max;
+            el.style.fontSize = size + 'px';
+            while (size > min && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) {
+                size -= 1; el.style.fontSize = size + 'px';
+            }
+        }
+        function fitAllText(root = document) {
+            root.querySelectorAll('.fit-text').forEach(el => { if (el.offsetParent !== null || el.closest('#workoutOverlay')) fitTextElement(el); });
+        }
+        let fitResizeTimer = null;
+        window.addEventListener('resize', () => { clearTimeout(fitResizeTimer); fitResizeTimer = setTimeout(() => fitAllText(), 120); });
+
         function renderWorkoutList(autoScrollToActive = false) {
             const container = document.getElementById('exerciseListContainer');
             container.innerHTML = '';
@@ -1186,7 +1219,7 @@
             ensureValidActiveStep(queue);
 
             const doneCount = queue.filter(item => appState.completedStepKeys.includes(item.stepKey)).length;
-            document.getElementById('sessionProgressBadge').innerText = `${doneCount} / ${queue.length}`;
+            document.getElementById('sessionProgressBadge').innerText = `${doneCount}/${queue.length} kroków`;
 
             let lastStageRendered = null;
 
@@ -1237,59 +1270,23 @@
                         ? "bg-gradient-to-br from-sky-900 via-blue-900 to-slate-900 border-2 border-sky-400 shadow-xl shadow-sky-950/60"
                         : "bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 border-2 border-emerald-400 shadow-xl shadow-emerald-950/60";
 
-                    card.className = `active-exercise-card rounded-2xl ${gradientClasses} flex items-stretch overflow-hidden transition-all`;
+                    card.className = `active-exercise-card rounded-2xl ${gradientClasses} overflow-hidden transition-all`;
                     card.innerHTML = `
-                        <button type="button" onclick="launchWorkoutStep('${step.stepKey}')"
-                            class="flex-1 text-left p-5 flex flex-col justify-between min-w-0 active:opacity-90">
-                            <!-- Górny wiersz: numer + pełna nazwa ćwiczenia -->
-                            <div class="flex items-start gap-2.5 mb-3">
-                                <span class="px-2 py-0.5 rounded-lg bg-black/40 text-white text-xs font-black shrink-0 mt-0.5">
-                                    ${idx + 1}
+                        <button type="button" onclick="launchWorkoutStep('${step.stepKey}')" class="active-main active:opacity-90">
+                            <span class="active-part active-name fit-text" data-fit-max="34" data-fit-min="16"><span><span class="px-2 py-0.5 rounded-lg bg-black/40 text-xs font-black align-middle mr-1">${idx + 1}</span>${nameWithVideo(ex)}</span></span>
+                            <span class="active-part active-notes fit-text" data-fit-max="25" data-fit-min="13">${escapeHtml(ex.notes || '')}</span>
+                            <span class="active-bottom">
+                                <span class="active-desc fit-text" data-fit-max="20" data-fit-min="12">${escapeHtml(step.displayDesc || '')}</span>
+                                <span class="active-info">
+                                    <span class="active-cell"><small>Sekcja</small><b class="fit-text" data-fit-max="17" data-fit-min="10">${escapeHtml(ex.section)}</b></span>
+                                    <span class="active-cell"><small>Obciążenie</small><b class="fit-text text-amber-200" data-fit-max="19" data-fit-min="10">${escapeHtml(step.displayLoad)}</b></span>
+                                    <span class="active-cell"><small>Pozycja</small><b class="fit-text" data-fit-max="17" data-fit-min="10">${escapeHtml(ex.position)}</b></span>
+                                    <span class="active-cell"><small>Cykl</small><b class="fit-text font-mono" data-fit-max="19" data-fit-min="10">${formula}</b></span>
                                 </span>
-                                <span class="text-2xl sm:text-3xl font-black text-white leading-snug">
-                                    ${nameWithVideo(ex)}
-                                </span>
-                            </div>
-
-                            <!-- Dolny wiersz: Rodzaj obciążenia, Obciążenie (+ opis talerzy), Pozycja oraz formuła 30x(2+0+2) -->
-                            <div class="flex items-end justify-between gap-2.5">
-                                <div class="flex flex-col gap-1.5 min-w-0 flex-1">
-                                    <div class="flex flex-wrap gap-1.5">
-                                        <span class="px-2.5 py-1 rounded-lg bg-black/35 text-slate-100 text-xs font-extrabold">
-                                            ${escapeHtml(ex.section)}
-                                        </span>
-                                        <span class="px-2.5 py-1 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xl font-black px-3 py-1.5">
-                                            ${escapeHtml(step.displayLoad)}
-                                        </span>
-                                        <span class="px-2.5 py-1 rounded-lg bg-white/15 text-white text-xs font-extrabold">
-                                            ${escapeHtml(ex.position)}
-                                        </span>
-                                    </div>
-                                    ${step.displayDesc ? `
-                                        <div class="text-lg font-bold text-amber-200/95 leading-tight">
-                                            ${escapeHtml(step.displayDesc)}
-                                        </div>
-                                    ` : ''}
-                                    ${ex.notes ? `
-                                        <div class="text-xl font-bold text-emerald-100">
-                                            ${escapeHtml(ex.notes)}
-                                        </div>
-                                    ` : ''}
-                                </div>
-
-                                <!-- Uproszczony format czasu i powtórzeń np. 30x(2+0+2) -->
-                                <div class="px-3 py-2 rounded-xl bg-black/40 border border-white/20 text-white font-mono text-2xl sm:text-3xl font-black tracking-tight shrink-0">
-                                    ${formula}
-                                </div>
-                            </div>
+                            </span>
                         </button>
-
-                        <!-- Przycisk koła zębatego dla lokalnych ustawień ćwiczenia -->
-                        <button type="button" onclick="openLocalExerciseModal(${ex.id})" aria-label="Ustawienia ćwiczenia"
-                            class="w-13 px-3 bg-black/25 hover:bg-black/40 border-l border-white/15 flex flex-col items-center justify-center gap-1 text-white/90 shrink-0 transition">
-                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
-                            </svg>
+                        <button type="button" onclick="openLocalExerciseModal(${ex.id})" aria-label="Ustawienia ćwiczenia" class="active-gear">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
                             <span class="text-[9px] font-bold uppercase tracking-wider opacity-80">Opcje</span>
                         </button>
                     `;
@@ -1387,6 +1384,7 @@
                 });
             }
 
+            requestAnimationFrame(() => fitAllText(container));
             if (autoScrollToActive) {
                 setTimeout(() => {
                     const activeEl = container.querySelector('.active-exercise-card');
@@ -1405,9 +1403,8 @@
         let audioCtx = null;
 
         function playHoldSignal(kind) {
-            // kind: 'start' = wyższy podwójny sygnał, 'end' = niższy pojedynczy
-            const oldType = appState.settings.clickType;
-            if (kind === 'start') {
+            // kind: 'end' = bardziej słyszalny wyższy podwójny sygnał, 'start' = niższy pojedynczy
+            if (kind === 'end') {
                 playTone(880, 0.09); setTimeout(() => playTone(1320, 0.09), 110);
             } else {
                 playTone(523, 0.16);
@@ -1620,6 +1617,8 @@
             const overlay = document.getElementById('workoutOverlay');
             overlay.classList.remove('hidden');
             overlay.classList.add('flex');
+            lockPortraitOrientation();
+            requestAnimationFrame(() => fitAllText(overlay));
 
             const phaseLabel = document.getElementById('woPhaseLabel');
             const repCounter = document.getElementById('woRepCounter');
