@@ -3,7 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#090d16">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Asystent Treningowy</title>
     <!-- Ładowanie Tailwind CSS oraz czcionki Inter -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -83,6 +89,8 @@
             display: none;
         }
 
+        .active-exercise-card{min-height:230px}
+        @page { size: A4 portrait; margin: 7mm; }
         @media print {
             html, body {
                 background: #ffffff !important;
@@ -96,25 +104,26 @@
             #printArea {
                 display: block !important;
                 width: 100%;
-                padding: 8px;
+                padding: 0;
                 font-family: Arial, Helvetica, sans-serif;
                 color: #000000;
             }
             #printArea h1 {
                 text-align: center;
-                font-size: 18px;
+                font-size: 15px;
                 font-weight: bold;
-                margin-bottom: 12px;
+                margin: 0 0 6px;
                 color: #000000;
             }
             #printArea table {
                 width: 100%;
                 border-collapse: collapse;
-                font-size: 11px;
+                font-size: 8.6px;
+                line-height: 1.15;
             }
             #printArea th, #printArea td {
                 border: 1px solid #333333;
-                padding: 5px 6px;
+                padding: 2.2px 3px;
                 text-align: left;
                 vertical-align: middle;
             }
@@ -164,6 +173,8 @@
                     </svg>
                 </button>
 
+                <button id="installAppBtn" onclick="installApp()" title="Zainstaluj aplikację" class="hidden h-11 px-3 rounded-xl bg-amber-500 text-slate-950 font-black text-sm">Zainstaluj</button>
+                <button onclick="savePlanPdf()" title="Zapisz plan jako PDF" class="h-11 px-3 rounded-xl bg-sky-600 text-white font-black text-sm">PDF</button>
                 <!-- Koło zębate: Ustawienia globalne -->
                 <button onclick="openGlobalSettingsModal()" title="Ustawienia globalne" aria-label="Ustawienia globalne"
                     class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 flex items-center justify-center text-amber-400 transition">
@@ -187,17 +198,17 @@
             <div id="woStageBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-2">
                 SERIA 1
             </div>
-            <h2 id="woTitle" class="text-xl font-black text-white leading-snug mb-3">
+            <h2 id="woTitle" class="text-3xl font-black text-white leading-snug mb-3">
                 Nazwa ćwiczenia
             </h2>
             <div class="flex flex-wrap justify-center gap-2 mb-2">
-                <span id="woSectionPill" class="px-3 py-1 rounded-xl bg-slate-800 text-slate-200 text-sm font-bold">Hantle</span>
-                <span id="woLoadPill" class="px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-sm font-extrabold">1,5 kg</span>
-                <span id="woPositionPill" class="px-3 py-1 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-sm font-bold">Stójka</span>
-                <span id="woFormulaPill" class="px-3 py-1 rounded-xl bg-slate-800 text-white font-mono text-sm font-black">30x(2+0+2)</span>
+                <span id="woSectionPill" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-lg font-bold">Hantle</span>
+                <span id="woLoadPill" class="px-4 py-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xl font-extrabold">1,5 kg</span>
+                <span id="woPositionPill" class="px-4 py-2 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-lg font-bold">Stójka</span>
+                <span id="woFormulaPill" class="px-4 py-2 rounded-xl bg-slate-800 text-white font-mono text-xl font-black">30x(2+0+2)</span>
             </div>
-            <div id="woLoadDesc" class="text-xs font-semibold text-amber-200/80 mb-1 hidden"></div>
-            <div id="woNotesBox" class="text-sm font-medium text-slate-300 bg-slate-950/60 rounded-xl px-3 py-2 mt-2 border border-slate-800/80">
+            <div id="woLoadDesc" class="text-lg font-semibold text-amber-200/80 mb-1 hidden"></div>
+            <div id="woNotesBox" class="text-2xl font-bold font-medium text-slate-300 bg-slate-950/60 rounded-xl px-3 py-2 mt-2 border border-slate-800/80">
                 Uwagi do ćwiczenia
             </div>
         </div>
@@ -207,10 +218,10 @@
             <div id="woPhaseLabel" class="text-2xl font-black tracking-widest uppercase text-amber-400 mb-1">
                 PRZYGOTOWANIE
             </div>
-            <div id="woTimerClock" class="text-[88px] sm:text-[104px] font-black font-mono leading-none text-white my-2">
+            <div id="woTimerClock" class="text-[120px] sm:text-[140px] font-black font-mono leading-none text-white my-2">
                 05
             </div>
-            <div id="woRepCounter" class="text-xl font-bold text-slate-400">
+            <div id="woRepCounter" class="text-3xl font-bold text-slate-400">
                 Powtórzenia: <span class="text-white font-black">0 / 30</span>
             </div>
         </div>
@@ -418,6 +429,15 @@
             </h3>
 
             <div class="space-y-4">
+                <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+                    <div class="text-xs font-extrabold uppercase text-slate-300">Użytkownik / plan treningowy</div>
+                    <select id="globUserSelect" onchange="switchUser(this.value)"
+                        class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-white text-sm font-bold outline-none">
+                        <option value="rol">Rol</option>
+                        <option value="syn">Syn</option>
+                    </select>
+                    <p class="text-[11px] text-slate-400">Każdy użytkownik ma osobne ćwiczenia, liczniki i historię. Przełączenie nie kasuje danych drugiego.</p>
+                </div>
                 <!-- Głośność mowy (lektor) -->
                 <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-2">
                     <div class="flex justify-between text-xs font-bold">
@@ -474,6 +494,16 @@
                     </div>
                 </div>
 
+                <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+                    <div class="text-xs font-extrabold uppercase text-slate-300">Kopia danych i instalacja</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="exportAppData()" class="py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-xs">⬇ Eksport danych</button>
+                        <label class="py-3 rounded-2xl bg-slate-800 border border-slate-700 text-slate-100 font-extrabold text-xs text-center cursor-pointer">⬆ Import danych<input type="file" accept="application/json,.json" class="hidden" onchange="importAppData(event)"></label>
+                        <button type="button" onclick="closeGlobalSettingsModal(); savePlanPdf();" class="py-3 rounded-2xl bg-sky-600 text-white font-extrabold text-xs">Zapisz PDF (A4)</button>
+                        <button type="button" onclick="installApp()" class="py-3 rounded-2xl bg-amber-500 text-slate-950 font-extrabold text-xs">Zainstaluj aplikację</button>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Eksport zapisuje dane obu użytkowników (Rol i Syn): ćwiczenia, obciążenia, tabele progresji, liczniki, historię i ustawienia. Import wczytuje taki plik w nowej wersji.</p>
+                </div>
                 <!-- Wydruk i reset dzisiejszych odhaczeń -->
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
                     <button type="button" onclick="closeGlobalSettingsModal(); printCurrentPlan();"
@@ -551,76 +581,82 @@
          * ============================================================================
          */
         const DEFAULT_PROGRESS_TABLES = {
+            // Konfiguracje z rzeczywistego sprzętu; kroki >200 g.
+            // Uchwyt 0,23 kg, krążki 1,3 i 2,5 kg, nakrętka metal 0,23 kg, PLA 0,035 kg.
             "HANTLE OGÓLNE": [
-                { load: "0 kg", desc: "" },
-                { load: "0,5 kg", desc: "rączka, metalowa i PLA nakrętka" },
-                { load: "1,5 kg", desc: "rączka, 1,25, PLA nakrętka" },
-                { load: "1,8 kg", desc: "rączka, 1,25, metalowa i PLA nakrętka" },
-                { load: "2,75 kg", desc: "rączka, 2,5, PLA nakrętka" },
-                { load: "3 kg", desc: "rączka, 2,5, metalowa i PLA nakrętka" },
-                { load: "4 kg", desc: "rączka+2,5+1,25+PLA" },
-                { load: "4,25 kg", desc: "rączka+2,5+1,25+metal" },
-                { load: "4,5 kg", desc: "gryf+2*1,25+2*PLA+2*PETG" },
-                { load: "5 kg", desc: "gryf+2*1,25+2*metal+2*PLA+2*PETG" },
-                { load: "7 kg", desc: "gryf+2*2,5+2*PLA+2*PETG" },
-                { load: "7,5 kg", desc: "gryf+2*2,5+2*metal+2*PLA+2*PETG" },
-                { load: "9,5 kg", desc: "gryf+2*2,5+1,25+2*PLA+2*PETG" },
-                { load: "10 kg", desc: "gryf+2*2,5+2*1,25+2*metal+2*PLA+2*PETG" }
+                { load: "0 kg", desc: "bez obciążenia" },
+                { load: "0,27 kg", desc: "na rękę: Uchwyt + nakrętka PLA" },
+                { load: "0,5 kg", desc: "na rękę: Uchwyt + nakrętka metal + nakrętka PLA" },
+                { load: "1,57 kg", desc: "na rękę: Uchwyt + krążek 1,3 + nakrętka PLA" },
+                { load: "1,8 kg", desc: "na rękę: Uchwyt + krążek 1,3 + nakrętka metal + nakrętka PLA" },
+                { load: "2,77 kg", desc: "na rękę: Uchwyt + krążek 2,5 + nakrętka PLA" },
+                { load: "3 kg", desc: "na rękę: Uchwyt + krążek 2,5 + nakrętka metal + nakrętka PLA" }
             ],
             "PRZYTRZYMANIE": [
-                { load: "0 kg", desc: "" },
-                { load: "0,5 kg", desc: "rączka, metalowa i PLA nakrętka" },
-                { load: "1,5 kg", desc: "rączka, 1,25, PLA nakrętka" },
-                { load: "1,8 kg", desc: "rączka, 1,25, metalowa i PLA nakrętka" },
-                { load: "2,75 kg", desc: "rączka, 2,5, PLA nakrętka" },
-                { load: "3 kg", desc: "rączka, 2,5, metalowa i PLA nakrętka" },
-                { load: "4 kg", desc: "rączka+2,5+1,25+PLA" },
-                { load: "4,25 kg", desc: "rączka+2,5+1,25+metal" },
-                { load: "5 kg", desc: "gryf+2*1,25+2*metal+2*PLA+2*PETG" },
-                { load: "7 kg", desc: "gryf+2*2,5+2*PLA+2*PETG" },
-                { load: "7,5 kg", desc: "gryf+2*2,5+2*metal+2*PLA+2*PETG" },
-                { load: "9,5 kg", desc: "gryf+2*2,5+1,25+2*PLA+2*PETG" },
-                { load: "10 kg", desc: "gryf+2*2,5+2*1,25+2*metal+2*PLA+2*PETG" }
+                { load: "0 kg", desc: "bez obciążenia" },
+                { load: "0,27 kg", desc: "na rękę: Uchwyt + nakrętka PLA" },
+                { load: "0,5 kg", desc: "na rękę: Uchwyt + nakrętka metal + nakrętka PLA" },
+                { load: "1,57 kg", desc: "na rękę: Uchwyt + krążek 1,3 + nakrętka PLA" },
+                { load: "1,8 kg", desc: "na rękę: Uchwyt + krążek 1,3 + nakrętka metal + nakrętka PLA" },
+                { load: "2,77 kg", desc: "na rękę: Uchwyt + krążek 2,5 + nakrętka PLA" },
+                { load: "3 kg", desc: "na rękę: Uchwyt + krążek 2,5 + nakrętka metal + nakrętka PLA" }
             ],
             "BOK": [
-                { load: "0 kg", desc: "" },
-                { load: "0,5 kg", desc: "rączka, metalowa i PLA nakrętka" },
-                { load: "1,5 kg", desc: "rączka, 1,25, PLA nakrętka" },
-                { load: "1,8 kg", desc: "rączka, 1,25, metalowa i PLA nakrętka" },
-                { load: "2,75 kg", desc: "rączka, 2,5, PLA nakrętka" },
-                { load: "3 kg", desc: "rączka, 2,5, metalowa i PLA nakrętka" },
-                { load: "4 kg", desc: "rączka+2,5+1,25+PLA" },
-                { load: "4,25 kg", desc: "rączka+2,5+1,25+metal" }
+                { load: "0 kg", desc: "bez obciążenia" },
+                { load: "0,27 kg", desc: "na rękę: Uchwyt + nakrętka PLA" },
+                { load: "0,5 kg", desc: "na rękę: Uchwyt + nakrętka metal + nakrętka PLA" },
+                { load: "1,57 kg", desc: "na rękę: Uchwyt + krążek 1,3 + nakrętka PLA" },
+                { load: "1,8 kg", desc: "na rękę: Uchwyt + krążek 1,3 + nakrętka metal + nakrętka PLA" },
+                { load: "2,77 kg", desc: "na rękę: Uchwyt + krążek 2,5 + nakrętka PLA" },
+                { load: "3 kg", desc: "na rękę: Uchwyt + krążek 2,5 + nakrętka metal + nakrętka PLA" }
+            ],
+            "PRZYSIADY": [
+                { load: "0 kg", desc: "bez obciążenia" },
+                { load: "0,27 kg", desc: "1 Uchwyt + nakrętka PLA" },
+                { load: "0,5 kg", desc: "1 Uchwyt + nakrętka metal + nakrętka PLA" },
+                { load: "1,57 kg", desc: "1 Uchwyt + krążek 1,3 + nakrętka PLA" },
+                { load: "1,8 kg", desc: "1 Uchwyt + krążek 1,3 + nakrętka metal + nakrętka PLA" },
+                { load: "2,77 kg", desc: "1 Uchwyt + krążek 2,5 + nakrętka PLA" },
+                { load: "3 kg", desc: "1 Uchwyt + krążek 2,5 + nakrętka metal + nakrętka PLA" },
+                { load: "4,07 kg", desc: "1 Uchwyt + krążek 2,5 + krążek 1,3 + nakrętka PLA" },
+                { load: "4,65 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 1,3 + 2× nakrętka PLA" },
+                { load: "5,04 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 1,3 + 2× nakrętka metal" },
+                { load: "7,05 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 2,5 + 2× nakrętka PLA" },
+                { load: "7,44 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 2,5 + 2× nakrętka metal" },
+                { load: "9,65 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 2,5 + 2× krążek 1,3 + 2× nakrętka PLA" },
+                { load: "10,04 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 2,5 + 2× krążek 1,3 + 2× nakrętka metal" }
             ],
             "BRZUSZKI": [
-                { load: "0 kg", desc: "" },
-                { load: "1,4 kg", desc: "podstawka+1,25+PLA" },
-                { load: "1,8 kg", desc: "podstawka+1,25+2*metal" },
-                { load: "2,6 kg", desc: "podstawka+2,5+PLA" },
-                { load: "3,0 kg", desc: "podstawka+2,5+2*metal" },
-                { load: "3,9 kg", desc: "podstawka+1,25+2,5+PLA" }
+                { load: "0 kg", desc: "bez obciążenia" },
+                { load: "1,44 kg", desc: "Stojak + krążek 1,3 + 2× nakrętka PLA" },
+                { load: "1,83 kg", desc: "Stojak + krążek 1,3 + 2× nakrętka metal (odpowiada dotychczasowym 1,8 kg)" },
+                { load: "2,64 kg", desc: "Stojak + krążek 2,5 + 2× nakrętka PLA" },
+                { load: "3,03 kg", desc: "Stojak + krążek 2,5 + 2× nakrętka metal" },
+                { load: "3,91 kg", desc: "Stojak + krążek 2,5 + krążek 1,3 + nakrętka PLA" }
             ],
             "GUMY": [
-                { load: "2 kg", desc: "słaba" },
-                { load: "3 kg", desc: "średnia" },
-                { load: "4 kg", desc: "mocna" },
-                { load: "5 kg", desc: "słaba+średnia" },
-                { load: "6 kg", desc: "słaba+mocna" },
-                { load: "7 kg", desc: "średnia+mocna" },
-                { load: "8 kg", desc: "mocna+mocna" },
-                { load: "9 kg", desc: "wszystkie" }
+                { load: "2 kg", desc: "guma beżowa 2 kg" },
+                { load: "3 kg", desc: "guma szara 3 kg" },
+                { load: "4 kg", desc: "guma bordowa 4 kg" },
+                { load: "5 kg", desc: "guma beżowa 2 kg + szara 3 kg" },
+                { load: "6 kg", desc: "guma beżowa 2 kg + bordowa 4 kg" },
+                { load: "7 kg", desc: "guma szara 3 kg + bordowa 4 kg" },
+                { load: "9 kg", desc: "wszystkie gumy: beżowa 2 + szara 3 + bordowa 4 kg" }
             ],
             "WYCISKANIE": [
-                { load: "0 kg", desc: "" },
-                { load: "0,5 kg", desc: "rączka, metalowa i PLA nakrętka" },
-                { load: "1,5 kg", desc: "rączka, 1,25, PLA nakrętka" },
-                { load: "1,8 kg", desc: "rączka, 1,25, metalowa i PLA nakrętka" },
-                { load: "2,75 kg", desc: "rączka, 2,5, PLA nakrętka" },
-                { load: "3 kg", desc: "rączka, 2,5, metalowa i PLA nakrętka" },
-                { load: "4 kg", desc: "rączka+2,5+1,25+PLA" },
-                { load: "4,25 kg", desc: "rączka+2,5+1,25+metal" },
-                { load: "9,5 kg", desc: "gryf+2*2,5+1,25+2*PLA+2*PETG" },
-                { load: "10 kg", desc: "gryf+2*2,5+2*1,25+2*metal+2*PLA+2*PETG" }
+                { load: "0 kg", desc: "bez obciążenia" },
+                { load: "0,27 kg", desc: "na rękę: Uchwyt + nakrętka PLA" },
+                { load: "0,5 kg", desc: "na rękę: Uchwyt + nakrętka metal + nakrętka PLA" },
+                { load: "1,57 kg", desc: "na rękę: Uchwyt + krążek 1,3 + nakrętka PLA" },
+                { load: "1,8 kg", desc: "na rękę: Uchwyt + krążek 1,3 + nakrętka metal + nakrętka PLA" },
+                { load: "2,77 kg", desc: "na rękę: Uchwyt + krążek 2,5 + nakrętka PLA" },
+                { load: "3 kg", desc: "na rękę: Uchwyt + krążek 2,5 + nakrętka metal + nakrętka PLA" },
+                { load: "4,65 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 1,3 + 2× nakrętka PLA" },
+                { load: "5,04 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 1,3 + 2× nakrętka metal" },
+                { load: "7,05 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 2,5 + 2× nakrętka PLA" },
+                { load: "7,44 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 2,5 + 2× nakrętka metal" },
+                { load: "9,65 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 2,5 + 2× krążek 1,3 + 2× nakrętka PLA" },
+                { load: "10,04 kg", desc: "łącznie: Gryf + 2 Rączki + 2× krążek 2,5 + 2× krążek 1,3 + 2× nakrętka metal" }
             ],
             "DESKA": [
                 { load: "Przy ścianie", desc: "" },
@@ -636,29 +672,41 @@
          * ============================================================================
          */
         const DEFAULT_EXERCISES = [
-            { id: 1, name: "Wznosy ramion bokiem nad głowę", section: "Rozgrzewka", load: "0 kg", position: "Stójka", progressTable: "", notes: "Łopatki ściągnięte", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 2, name: "Wznosy rąk do przodu z kijem gimnastycznym", section: "Rozgrzewka", load: "Drążek", position: "Stójka", progressTable: "", notes: "Łopatki ściągnięte", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 3, name: "Rotacja zewnętrzna i wewnętrzna stawu barkowego z drążkiem", section: "Rozgrzewka", load: "Drążek", position: "Stójka", progressTable: "", notes: "Łopatki luźne", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 4, name: "Marsz kolan w podporze przy ścianie", section: "Ciężar ciała", load: "Przy ścianie", position: "Stójka", progressTable: "DESKA", notes: "Łopatki: wypychnięte", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 5, name: "Przysiady", section: "Hantle", load: "0 kg", position: "Stójka", progressTable: "HANTLE OGÓLNE", notes: "Kontrola osi kończyny", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 6, name: "Dotykanie barków w podporze", section: "Ciężar ciała", load: "Przy ścianie", position: "Stójka", progressTable: "DESKA", notes: "Stabilizacja barków", reps: 30, work: 1, hold: 10, disabled: false, streak: 0 },
-            { id: 7, name: "Wznosy ramion bokiem nad głowę", section: "Hantle", load: "0,5 kg", position: "Stójka", progressTable: "BOK", notes: "Łopatki ściągnięte", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 8, name: "Odwodzenie ramion w opadzie tułowia", section: "Hantle", load: "0,5 kg", position: "Pochylony", progressTable: "BOK", notes: "Łopatki mocno ściągnięte", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 9, name: "Wyciskanie hantli oburącz w staniu", section: "Hantle", load: "1,5 kg", position: "Stójka", progressTable: "WYCISKANIE", notes: "Ruch nad bark", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 10, name: "Wznosy ramion w literę Y", section: "Hantle", load: "1,5 kg", position: "Stójka", progressTable: "BOK", notes: "Łopatki ściągnięte", reps: 30, work: 3, hold: 0, disabled: false, streak: 0 },
-            { id: 11, name: "Naprzemienne przytrzymanie hantli z przodu w górze", section: "Hantle", load: "1,5 kg", position: "Stójka", progressTable: "HANTLE OGÓLNE", notes: "Kąt prosty w łokciu", reps: 30, work: 1, hold: 10, disabled: false, streak: 0 },
-            { id: 12, name: "Wiosłowanie z odwiedzeniem łokci", section: "Guma", load: "2 kg", position: "Klamka", progressTable: "GUMY", notes: "Praca łopatek", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 13, name: "Rotacja zewnętrzna ramienia – lewa ręka", section: "Guma", load: "2 kg", position: "Klamka", progressTable: "GUMY", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 14, name: "Rotacja zewnętrzna ramienia – prawa ręka", section: "Guma", load: "2 kg", position: "Klamka", progressTable: "GUMY", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 15, name: "Rotacja wewnętrzna ramienia – lewa ręka", section: "Guma", load: "2 kg", position: "Klamka", progressTable: "GUMY", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 16, name: "Rotacja wewnętrzna ramienia – prawa ręka", section: "Guma", load: "2 kg", position: "Klamka", progressTable: "GUMY", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0, disabled: false, streak: 0 },
-            { id: 17, name: "Wiosłowanie oburącz stojąc", section: "Guma", load: "2 kg", position: "Klamka", progressTable: "GUMY", notes: "Praca łopatek, łokcie przy ciele", reps: 30, work: 2, hold: 3, disabled: false, streak: 0 },
-            { id: 18, name: "Ściąganie prostych rąk z góry w tył", section: "Guma", load: "2 kg", position: "Drzwi", progressTable: "GUMY", notes: "Łopatki: ściągnięte", reps: 30, work: 2, hold: 3, disabled: false, streak: 0 },
-            { id: 19, name: "Wyprost rąk z góry w dół", section: "Guma", load: "2 kg", position: "Drzwi", progressTable: "GUMY", notes: "Łopatki mocno ściągnięte", reps: 30, work: 2, hold: 3, disabled: false, streak: 0 },
-            { id: 20, name: "Wyciskanie hantla leżąc na plecach", section: "Hantle", load: "1,5 kg", position: "Leżenie", progressTable: "WYCISKANIE", notes: "Stabilna pozycja", reps: 30, work: 2, hold: 5, disabled: false, streak: 0 },
-            { id: 21, name: "Spięcia brzucha z dotknięciem kolan", section: "Hantle", load: "0 kg", position: "Leżenie", progressTable: "BRZUSZKI", notes: "Kolana zgięte", reps: 30, work: 2, hold: 3, disabled: false, streak: 0 },
-            { id: 22, name: "Naprzemienne rozciąganie klatki piersiowej i barku", section: "Rozciąganie", load: "Ciężar ciała", position: "Stójka", progressTable: "", notes: "Naprzemiennie lewa/prawa", reps: 6, work: 4, hold: 60, disabled: false, streak: 0 },
-            { id: 23, name: "Odciągnięcie barku z gumą w pozycji pochylonej", section: "Rozciąganie", load: "Mocna guma", position: "Klamka", progressTable: "", notes: "Bark całkowicie luźny", reps: 1, work: 3, hold: 90, disabled: false, streak: 0 }
+            { id: 1, name: "Wznosy ramion bokiem nad głowę", section: "Rozgrzewka", load: "0 kg", position: "Stójka", progressTable: "", notes: "Łopatki ściągnięte", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 2, name: "Wznosy rąk do przodu z kijem gimnastycznym", section: "Rozgrzewka", load: "Drążek", position: "Stójka", progressTable: "", notes: "Łopatki ściągnięte", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 3, name: "Rotacja zewnętrzna i wewnętrzna stawu barkowego z drążkiem", section: "Rozgrzewka", load: "Drążek", position: "Stójka", progressTable: "", notes: "Łopatki luźne", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 4, name: "Marsz kolan w podporze przy ścianie", section: "Ciężar ciała", load: "Przy ścianie", position: "Stójka", progressTable: "DESKA", notes: "Łopatki: wypychnięte", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 5, name: "Przysiady", section: "Hantle", load: "1,8 kg", position: "Stójka", progressTable: "PRZYSIADY", notes: "Kontrola osi kończyny", reps: 15, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 6, name: "Dotykanie barków w podporze", section: "Ciężar ciała", load: "Przy ścianie", position: "Stójka", progressTable: "DESKA", notes: "Stabilizacja barków", reps: 30, work: 1, hold: 10, disabled: false, streak: 2 },
+            { id: 7, name: "Wznosy ramion bokiem nad głowę", section: "Hantle", load: "1,8 kg", position: "Stójka", progressTable: "BOK", notes: "Łopatki ściągnięte", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 8, name: "Odwodzenie ramion w opadzie tułowia", section: "Hantle", load: "1,8 kg", position: "Pochylony", progressTable: "BOK", notes: "Łopatki mocno ściągnięte", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 9, name: "Wyciskanie hantli oburącz w staniu", section: "Hantle", load: "2,77 kg", position: "Stójka", progressTable: "WYCISKANIE", notes: "Ruch nad bark", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 10, name: "Wznosy ramion w literę Y", section: "Hantle", load: "1,5 kg", position: "Stójka", progressTable: "BOK", notes: "Łopatki ściągnięte", reps: 30, work: 3, hold: 0, disabled: false, streak: 2 },
+            { id: 11, name: "Naprzemienne przytrzymanie hantli z przodu w górze", section: "Hantle", load: "2,77 kg", position: "Stójka", progressTable: "PRZYTRZYMANIE", notes: "Kąt prosty w łokciu", reps: 20, work: 1, hold: 10, disabled: false, streak: 2 },
+            { id: 12, name: "Wiosłowanie z odwiedzeniem łokci", section: "Guma", load: "4 kg", position: "Klamka", progressTable: "GUMY", notes: "Praca łopatek", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 13, name: "Rotacja zewnętrzna ramienia – lewa ręka", section: "Guma", load: "4 kg", position: "Klamka", progressTable: "GUMY", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 14, name: "Rotacja zewnętrzna ramienia – prawa ręka", section: "Guma", load: "4 kg", position: "Klamka", progressTable: "GUMY", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 15, name: "Rotacja wewnętrzna ramienia – lewa ręka", section: "Guma", load: "4 kg", position: "Klamka", progressTable: "GUMY", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 16, name: "Rotacja wewnętrzna ramienia – prawa ręka", section: "Guma", load: "4 kg", position: "Klamka", progressTable: "GUMY", notes: "Łokieć przy ciele", reps: 30, work: 2, hold: 0, disabled: false, streak: 2 },
+            { id: 17, name: "Wiosłowanie oburącz stojąc", section: "Guma", load: "4 kg", position: "Klamka", progressTable: "GUMY", notes: "Praca łopatek, łokcie przy ciele", reps: 30, work: 2, hold: 3, disabled: false, streak: 2 },
+            { id: 18, name: "Ściąganie prostych rąk z góry w tył", section: "Guma", load: "4 kg", position: "Drzwi", progressTable: "GUMY", notes: "Łopatki: ściągnięte", reps: 30, work: 2, hold: 3, disabled: false, streak: 2 },
+            { id: 19, name: "Wyprost rąk z góry w dół", section: "Guma", load: "4 kg", position: "Drzwi", progressTable: "GUMY", notes: "Łopatki mocno ściągnięte", reps: 30, work: 2, hold: 3, disabled: false, streak: 2 },
+            { id: 20, name: "Wyciskanie hantla leżąc na plecach", section: "Hantle", load: "2,77 kg", position: "Leżenie", progressTable: "WYCISKANIE", notes: "Stabilna pozycja", reps: 30, work: 2, hold: 5, disabled: false, streak: 2 },
+            { id: 21, name: "Spięcia brzucha z dotknięciem kolan", section: "Hantle", load: "1,83 kg", position: "Leżenie", progressTable: "BRZUSZKI", notes: "Kolana zgięte", reps: 30, work: 2, hold: 3, disabled: false, streak: 2 },
+            { id: 22, name: "Naprzemienne rozciąganie klatki piersiowej i barku", section: "Rozciąganie", load: "Ciężar ciała", position: "Stójka", progressTable: "", notes: "Naprzemiennie lewa/prawa", reps: 6, work: 4, hold: 60, disabled: false, streak: 2 },
+            { id: 23, name: "Odciągnięcie barku z gumą w pozycji pochylonej", section: "Rozciąganie", load: "Mocna guma", position: "Klamka", progressTable: "", notes: "Bark całkowicie luźny", reps: 1, work: 3, hold: 90, disabled: false, streak: 2 }
+        ];
+
+
+        const DEFAULT_SON_EXERCISES = [
+            { id: 101, order: 1, videoCode: "053", name: "Naprzemienne unoszenie prostych nóg", section: "Rozciąganie", load: "Kolano i stopa", position: "Na plecach", progressTable: "", notes: "Palce stóp na siebie", reps: 6, work: 3, hold: 60, disabled: false, streak: 0 },
+            { id: 102, order: 2, videoCode: "123", name: "Pozycja dziecka z maksymalnym wyciągnięciem rąk w przód", section: "Rozciągające", load: "Docisk miednicy i pleców", position: "Klęk", progressTable: "", notes: "Stopy złączone, kolana szeroko", reps: 3, work: 60, hold: 60, disabled: false, streak: 0 },
+            { id: 103, order: 3, videoCode: "904", name: "Naprzemienne przyciąganie stóp do pośladków", section: "Rozciąganie", load: "Stopa i miednica", position: "Na brzuchu", progressTable: "", notes: "Stopy do pośladków", reps: 6, work: 3, hold: 60, disabled: false, streak: 0 },
+            { id: 104, order: 4, videoCode: "755", name: "Unoszenie bioder w górę z napięciem brzucha i pośladków", section: "Wzmacniające", load: "Samodzielne", position: "Na plecach", progressTable: "", notes: "Kolana ugięte, pięści zaciśnięte, łokcie pod kątem prostym wciskają się w podłoże dla stabilizacji łopatek, w górze dopiąć pośladki i brzuch, po powrocie pełne rozluźnienie", reps: 15, work: 2, hold: 6, disabled: false, streak: 0 },
+            { id: 105, order: 5, videoCode: "428", name: "Unoszenie głowy w leżeniu tyłem z napięciem brzucha i pośladków, spojrzenie między kolana", section: "Wzmacniające", load: "Samodzielne", position: "Na plecach", progressTable: "", notes: "Bez nadmiernego ciągnięcia szyi", reps: 15, work: 2, hold: 5, disabled: false, streak: 0 },
+            { id: 106, order: 6, videoCode: "226", name: "Skręty tułowia i bioder w leżeniu tyłem z ugiętymi kolanami", section: "Mobilizacyjne", load: "Samodzielne", position: "Na plecach", progressTable: "", notes: "Przenosić kolana maksymalnie na bok, pilnując, aby łopatki pozostały przyklejone do podłoża", reps: 30, work: 2, hold: 3, disabled: false, streak: 0 },
+            { id: 107, order: 7, videoCode: "914", name: "Przyciąganie kolana do klatki piersiowej z dociskiem drugiej nogi do podłoża", section: "Rozciągające", load: "Samodzielne", position: "Na plecach", progressTable: "", notes: "Maksymalnie przyciągnąć kolano rękami", reps: 30, work: 2, hold: 3, disabled: false, streak: 0 },
+            { id: 108, order: 8, videoCode: "521", name: "Unoszenie wyprostowanej nogi w leżeniu przodem z napięciem brzucha i pośladków", section: "Wzmacniające", load: "Samodzielne", position: "Na brzuchu", progressTable: "", notes: "Dłonie pod czołem, druga noga aktywnie wciska się w podłoże", reps: 30, work: 2, hold: 5, disabled: false, streak: 0 }
         ];
 
         const STORAGE_KEY = "fit_trainer_app_state_v3";
@@ -684,19 +732,64 @@
             return `${day}.${month}.${year}`;
         }
 
-        let appState = {
-            exercises: JSON.parse(JSON.stringify(DEFAULT_EXERCISES)),
-            progressTables: JSON.parse(JSON.stringify(DEFAULT_PROGRESS_TABLES)),
-            settings: {
-                speechVolume: 100, // 0 - 100 (%)
-                clickVolume: 180,  // 0 - 300 (%)
-                clickType: "loud_tick",
-                prepTime: 5        // 0 - 30 (s)
-            },
-            completedStepKeys: [], // Klucze odhaczonych kroków w dniu dzisiejszym np. "warmup_1", "s1_4", "s2_4", "stretch_22"
-            activeStepKey: null,   // Aktualnie podświetlony (duży) przycisk
-            lastSessionDate: getTodayDateString()
+        function makeProfile(exercises, progressTables) {
+            return {
+                exercises: JSON.parse(JSON.stringify(exercises)),
+                progressTables: JSON.parse(JSON.stringify(progressTables)),
+                settings: { speechVolume: 100, clickVolume: 180, clickType: "loud_tick", prepTime: 5 },
+                completedStepKeys: [],
+                activeStepKey: null,
+                lastSessionDate: getTodayDateString(),
+                lastDumbbellConfig: null,
+                equipmentVersion: 3,
+                history: [],
+                // Tylko daty PEŁNYCH treningów (wszystkie aktywne ćwiczenia
+                // we wszystkich seriach). Otwarcie aplikacji, przełączenie
+                // użytkownika ani częściowy/testowy trening nie dopisują daty.
+                trainingDates: [],
+                trainingDatesAreFullOnly: true,
+                lastRegressionKey: null,
+                streakSeededV3: false
+            };
+        }
+        // rootState trzyma obu użytkowników pod tym samym kluczem localStorage;
+        // appState wskazuje profil aktywnego użytkownika (domyślnie Rol).
+        let rootState = {
+            activeUser: "rol",
+            users: {
+                rol: makeProfile(DEFAULT_EXERCISES, DEFAULT_PROGRESS_TABLES),
+                syn: makeProfile(DEFAULT_SON_EXERCISES, {})
+            }
         };
+        let appState = rootState.users.rol;
+        let pendingRegressionMessage = null;
+
+        function normalizeProfile(parsed, fallbackExercises, fallbackTables) {
+            const prof = makeProfile(fallbackExercises, fallbackTables);
+            if (!parsed || typeof parsed !== "object") return prof;
+            if (Array.isArray(parsed.exercises) && parsed.exercises.length > 0) prof.exercises = parsed.exercises;
+            if (parsed.progressTables && typeof parsed.progressTables === "object") prof.progressTables = parsed.progressTables;
+            prof.lastDumbbellConfig = parsed.lastDumbbellConfig || null;
+            prof.equipmentVersion = parsed.equipmentVersion || 1;
+            prof.history = Array.isArray(parsed.history) ? parsed.history : [];
+            // Daty ze starszych wersji mogły pochodzić z częściowego treningu
+            // albo z daty otwarcia aplikacji — bez znacznika nie ufamy im.
+            // Brak zapisanych pełnych treningów = brak cofania po przerwie.
+            prof.trainingDates = (parsed.trainingDatesAreFullOnly === true && Array.isArray(parsed.trainingDates))
+                ? [...new Set(parsed.trainingDates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))]
+                : [];
+            prof.trainingDatesAreFullOnly = true;
+            prof.lastRegressionKey = parsed.lastRegressionKey || null;
+            prof.streakSeededV3 = !!parsed.streakSeededV3;
+            if (parsed.settings && typeof parsed.settings === "object") prof.settings = { ...prof.settings, ...parsed.settings };
+            const today = getTodayDateString();
+            if (parsed.lastSessionDate === today) {
+                prof.completedStepKeys = Array.isArray(parsed.completedStepKeys) ? parsed.completedStepKeys : [];
+                prof.activeStepKey = parsed.activeStepKey || null;
+            }
+            prof.lastSessionDate = today;
+            return prof;
+        }
 
         // Wczytanie zapisanego stanu przy starcie aplikacji
         function loadAppState() {
@@ -704,41 +797,52 @@
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed.exercises) && parsed.exercises.length > 0) {
-                        appState.exercises = parsed.exercises;
-                    }
-                    if (parsed.progressTables && typeof parsed.progressTables === "object") {
-                        appState.progressTables = parsed.progressTables;
-                    }
-                    if (parsed.settings && typeof parsed.settings === "object") {
-                        appState.settings = { ...appState.settings, ...parsed.settings };
-                    }
-
-                    const today = getTodayDateString();
-                    // Jeśli nastąpił nowy dzień, czyścimy wczorajsze odhaczenia,
-                    // ale zachowujemy wszystkie zmiany, dezaktywacje i liczniki progresji!
-                    if (parsed.lastSessionDate === today) {
-                        appState.completedStepKeys = Array.isArray(parsed.completedStepKeys) ? parsed.completedStepKeys : [];
-                        appState.activeStepKey = parsed.activeStepKey || null;
-                    } else {
-                        appState.completedStepKeys = [];
-                        appState.activeStepKey = null;
-                        appState.lastSessionDate = today;
+                    if (parsed && parsed.users && typeof parsed.users === "object") {
+                        rootState = {
+                            activeUser: parsed.activeUser === "syn" ? "syn" : "rol",
+                            users: {
+                                rol: normalizeProfile(parsed.users.rol, DEFAULT_EXERCISES, DEFAULT_PROGRESS_TABLES),
+                                syn: normalizeProfile(parsed.users.syn, DEFAULT_SON_EXERCISES, {})
+                            }
+                        };
+                    } else if (parsed && Array.isArray(parsed.exercises)) {
+                        // Stary format (jeden użytkownik) = dane Rola, plan syna tworzony od zera
+                        rootState = {
+                            activeUser: "rol",
+                            users: {
+                                rol: normalizeProfile(parsed, DEFAULT_EXERCISES, DEFAULT_PROGRESS_TABLES),
+                                syn: makeProfile(DEFAULT_SON_EXERCISES, {})
+                            }
+                        };
                     }
                 }
             } catch (err) {
                 console.warn("Błąd odczytu zapisanej konfiguracji:", err);
             }
+            appState = rootState.users[rootState.activeUser];
+            migrateEquipmentV2();
+            applyStartupRegression();
             saveAppState();
         }
 
         function saveAppState() {
             try {
                 appState.lastSessionDate = getTodayDateString();
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(rootState));
             } catch (err) {
                 console.warn("Błąd zapisu stanu aplikacji:", err);
             }
+        }
+
+        function switchUser(userKey) {
+            if (userKey !== "rol" && userKey !== "syn") return;
+            rootState.activeUser = userKey;
+            appState = rootState.users[userKey];
+            pendingRegressionMessage = null;
+            applyStartupRegression();
+            saveAppState();
+            renderWorkoutList(true);
+            showToast(pendingRegressionMessage || (userKey === "syn" ? "Plan treningowy: Syn" : "Plan treningowy: Rol"));
         }
 
         /**
@@ -795,6 +899,88 @@
          * ============================================================================
          */
 
+        function migrateEquipmentV2() {
+            if ((appState.equipmentVersion || 1) >= 3) { seedStreakV3(); return; }
+            const oldTables = appState.progressTables || {};
+            appState.progressTables = JSON.parse(JSON.stringify(DEFAULT_PROGRESS_TABLES));
+            // zachowaj własne, nieznane tabele użytkownika
+            Object.keys(oldTables).forEach(k => { if (!appState.progressTables[k]) appState.progressTables[k] = oldTables[k]; });
+            appState.exercises.forEach(ex => {
+                const n = (ex.name || "").toLowerCase();
+                if (n.includes("przysiady")) ex.progressTable = "PRZYSIADY";
+                if (n.includes("naprzemienne przytrzymanie")) ex.progressTable = "PRZYTRZYMANIE";
+                if ((ex.load || "").trim() === "2,75 kg") ex.load = "2,77 kg";
+                if (n.includes("spięcia brzucha") && (ex.load || "").trim() === "1,8 kg") ex.load = "1,83 kg";
+                if (typeof ex.streak !== "number") ex.streak = 0;
+            });
+            appState.equipmentVersion = 3;
+            seedStreakV3();
+        }
+        function seedStreakV3() {
+            // Jednorazowo: wszystkie ćwiczenia Rola mają 2 zaliczone treningi z rzędu
+            // (nie nadpisuj wyższych wartości; późniejsze resety licznika zostają).
+            if (rootState.activeUser !== "rol" || appState.streakSeededV3) return;
+            appState.exercises.forEach(ex => { ex.streak = Math.max(2, ex.streak || 0); });
+            appState.streakSeededV3 = true;
+        }
+        function daysBetween(dateStr, todayStr) {
+            const a = Date.parse(dateStr + "T12:00:00"), b = Date.parse(todayStr + "T12:00:00");
+            return Math.round((b - a) / 86400000);
+        }
+        function applyStartupRegression() {
+            // Tylko daty PEŁNYCH treningów. Historia pojedynczych ćwiczeń,
+            // otwarcie aplikacji i treningi testowe/częściowe nie mają wpływu.
+            // Brak zapisanych pełnych treningów = brak cofania.
+            const sorted = [...new Set(appState.trainingDates || [])]
+                .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse();
+            if (sorted.length === 0) return;
+            const today = getTodayDateString();
+            const last = sorted[0], prev = sorted[1] || null;
+            const key = last + "|" + (prev || "");
+            if (appState.lastRegressionKey === key) return; // raz na dany okres przerwy
+            const msgs = [];
+            if (daysBetween(last, today) > 7) {
+                let changed = 0;
+                appState.exercises.forEach(ex => {
+                    const table = appState.progressTables[(ex.progressTable || "").trim()];
+                    if (!table || !table.length) return;
+                    const idx = table.findIndex(i => i.load.trim().toLowerCase() === (ex.load || "").trim().toLowerCase());
+                    if (idx > 0) { ex.load = table[idx - 1].load; changed++; }
+                });
+                if (changed > 0) msgs.push(`ostatni trening był ${last} (ponad tydzień temu), więc progres wszystkich ćwiczeń cofnięto o 1 poziom`);
+            }
+            if (prev && daysBetween(prev, today) > 7) {
+                appState.exercises.forEach(ex => { ex.streak = Math.max(0, (ex.streak || 0) - 1); });
+                msgs.push(`przedostatni trening był ${prev} (ponad tydzień temu), więc „Zaliczone treningi z rzędu" cofnięto o 1`);
+            }
+            appState.lastRegressionKey = key;
+            if (msgs.length) pendingRegressionMessage = "Przerwa w treningach: " + msgs.join("; ") + ".";
+        }
+        function configKeyOf(load, desc) { return ((desc || load || "") + "").trim().toLowerCase(); }
+        function orderMainSeries(list, stage, startConfigKey) {
+            const sorted = [...list].sort((a,b) => {
+                const sa=getSectionSortOrder(a.ex.section), sb=getSectionSortOrder(b.ex.section);
+                if (sa!==sb) return sa-sb;
+                const ia=getExerciseLoadInfo(a.ex), ib=getExerciseLoadInfo(b.ex);
+                const la=stage==="SERIES_2"?ia.s2Load:ia.s1Load, lb=stage==="SERIES_2"?ib.s2Load:ib.s1Load;
+                const da=stage==="SERIES_2"?ia.s2Desc:ia.s1Desc, db=stage==="SERIES_2"?ib.s2Desc:ib.s1Desc;
+                const ca=configKeyOf(la,da), cb=configKeyOf(lb,db);
+                if (ca!==cb) return ca.localeCompare(cb,'pl');
+                const pa=getPositionSortOrder(a.ex.position), pb=getPositionSortOrder(b.ex.position);
+                if (pa!==pb) return pa-pb;
+                return a.originalIndex-b.originalIndex;
+            });
+            if (!startConfigKey) return sorted;
+            // obróć tylko blok Hantle tak, by zaczynał się od zapamiętanej konfiguracji
+            const first = sorted.findIndex(x => (x.ex.section||"").toLowerCase()==="hantle");
+            if (first < 0) return sorted;
+            let last = first;
+            while (last+1 < sorted.length && (sorted[last+1].ex.section||"").toLowerCase()==="hantle") last++;
+            const block = sorted.slice(first,last+1);
+            const at = block.findIndex(x => { const i=getExerciseLoadInfo(x.ex); return configKeyOf(stage==="SERIES_2"?i.s2Load:i.s1Load, stage==="SERIES_2"?i.s2Desc:i.s1Desc)===startConfigKey; });
+            if (at <= 0) return sorted;
+            return [...sorted.slice(0,first), ...block.slice(at), ...block.slice(0,at), ...sorted.slice(last+1)];
+        }
         // Zwraca informacje o obciążeniu dla Serii 1 i Serii 2 na podstawie tabeli Progres
         function getExerciseLoadInfo(ex) {
             const tableName = (ex.progressTable || "").trim();
@@ -880,6 +1066,19 @@
          */
         function buildWorkoutQueue() {
             const activeExercises = appState.exercises.filter(ex => !ex.disabled);
+            if (rootState.activeUser === "syn") {
+                // Plan syna: stała kolejność wg planu, jedna seria, bez progresji obciążenia
+                return [...activeExercises]
+                    .sort((a, b) => (a.order || 999) - (b.order || 999))
+                    .map(ex => ({
+                        stepKey: `son_${ex.id}`,
+                        stage: "SON",
+                        stageLabel: "Plan treningowy",
+                        exercise: ex,
+                        displayLoad: ex.load,
+                        displayDesc: ""
+                    }));
+            }
 
             const warmupList = [];
             const mainList = [];
@@ -896,61 +1095,10 @@
                 }
             });
 
-            // Sortowanie Serii 1: Sekcja -> Obciążenie (Seria 1) -> Pozycja -> pierwotna kolejność
-            const series1Sorted = [...mainList].sort((a, b) => {
-                const secOrderA = getSectionSortOrder(a.ex.section);
-                const secOrderB = getSectionSortOrder(b.ex.section);
-                if (secOrderA !== secOrderB) return secOrderA - secOrderB;
-
-                const secCmp = (a.ex.section || "").localeCompare(b.ex.section || "", 'pl');
-                if (secCmp !== 0) return secCmp;
-
-                const infoA = getExerciseLoadInfo(a.ex);
-                const infoB = getExerciseLoadInfo(b.ex);
-                const loadWA = getLoadSortWeight(infoA.s1Load, a.ex.progressTable);
-                const loadWB = getLoadSortWeight(infoB.s1Load, b.ex.progressTable);
-                if (loadWA !== loadWB) return loadWA - loadWB;
-
-                const loadCmp = infoA.s1Load.localeCompare(infoB.s1Load, 'pl');
-                if (loadCmp !== 0) return loadCmp;
-
-                const posOrderA = getPositionSortOrder(a.ex.position);
-                const posOrderB = getPositionSortOrder(b.ex.position);
-                if (posOrderA !== posOrderB) return posOrderA - posOrderB;
-
-                const posCmp = (a.ex.position || "").localeCompare(b.ex.position || "", 'pl');
-                if (posCmp !== 0) return posCmp;
-
-                return a.originalIndex - b.originalIndex;
-            });
-
-            // Sortowanie Serii 2: Sekcja -> Obciążenie (Seria 2) -> Pozycja -> pierwotna kolejność
-            const series2Sorted = [...mainList].sort((a, b) => {
-                const secOrderA = getSectionSortOrder(a.ex.section);
-                const secOrderB = getSectionSortOrder(b.ex.section);
-                if (secOrderA !== secOrderB) return secOrderA - secOrderB;
-
-                const secCmp = (a.ex.section || "").localeCompare(b.ex.section || "", 'pl');
-                if (secCmp !== 0) return secCmp;
-
-                const infoA = getExerciseLoadInfo(a.ex);
-                const infoB = getExerciseLoadInfo(b.ex);
-                const loadWA = getLoadSortWeight(infoA.s2Load, a.ex.progressTable);
-                const loadWB = getLoadSortWeight(infoB.s2Load, b.ex.progressTable);
-                if (loadWA !== loadWB) return loadWA - loadWB;
-
-                const loadCmp = infoA.s2Load.localeCompare(infoB.s2Load, 'pl');
-                if (loadCmp !== 0) return loadCmp;
-
-                const posOrderA = getPositionSortOrder(a.ex.position);
-                const posOrderB = getPositionSortOrder(b.ex.position);
-                if (posOrderA !== posOrderB) return posOrderA - posOrderB;
-
-                const posCmp = (a.ex.position || "").localeCompare(b.ex.position || "", 'pl');
-                if (posCmp !== 0) return posCmp;
-
-                return a.originalIndex - b.originalIndex;
-            });
+            const series1Sorted = orderMainSeries(mainList, "SERIES_1", appState.lastDumbbellConfig);
+            const lastS1 = [...series1Sorted].reverse().find(x => (x.ex.section||"").toLowerCase()==="hantle");
+            const s1EndConfig = lastS1 ? configKeyOf(getExerciseLoadInfo(lastS1.ex).s1Load, getExerciseLoadInfo(lastS1.ex).s1Desc) : appState.lastDumbbellConfig;
+            const series2Sorted = orderMainSeries(mainList, "SERIES_2", s1EndConfig);
 
             const queue = [];
 
@@ -1018,6 +1166,9 @@
             }
         }
 
+        function nameWithVideo(ex) {
+            return escapeHtml(ex.name) + (ex.videoCode ? ` <span class="text-[0.55em] font-bold opacity-70">(${escapeHtml(ex.videoCode)})</span>` : "");
+        }
         function formatFormula(ex) {
             return `${ex.reps}x(${ex.work}+${ex.hold}+${ex.work})`;
         }
@@ -1057,6 +1208,9 @@
                     } else if (step.stage === "SERIES_2") {
                         badgeColor = "text-sky-400";
                         subHint = "Obciążenie +1 poziom z Progresu";
+                    } else if (step.stage === "SON") {
+                        badgeColor = "text-emerald-400";
+                        subHint = "Kolejność wg planu";
                     } else if (step.stage === "STRETCH") {
                         badgeColor = "text-purple-400";
                         subHint = "Na zakończenie treningu";
@@ -1086,14 +1240,14 @@
                     card.className = `active-exercise-card rounded-2xl ${gradientClasses} flex items-stretch overflow-hidden transition-all`;
                     card.innerHTML = `
                         <button type="button" onclick="launchWorkoutStep('${step.stepKey}')"
-                            class="flex-1 text-left p-4 flex flex-col justify-between min-w-0 active:opacity-90">
+                            class="flex-1 text-left p-5 flex flex-col justify-between min-w-0 active:opacity-90">
                             <!-- Górny wiersz: numer + pełna nazwa ćwiczenia -->
                             <div class="flex items-start gap-2.5 mb-3">
                                 <span class="px-2 py-0.5 rounded-lg bg-black/40 text-white text-xs font-black shrink-0 mt-0.5">
                                     ${idx + 1}
                                 </span>
-                                <span class="text-lg sm:text-xl font-black text-white leading-snug">
-                                    ${escapeHtml(ex.name)}
+                                <span class="text-2xl sm:text-3xl font-black text-white leading-snug">
+                                    ${nameWithVideo(ex)}
                                 </span>
                             </div>
 
@@ -1104,7 +1258,7 @@
                                         <span class="px-2.5 py-1 rounded-lg bg-black/35 text-slate-100 text-xs font-extrabold">
                                             ${escapeHtml(ex.section)}
                                         </span>
-                                        <span class="px-2.5 py-1 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-black">
+                                        <span class="px-2.5 py-1 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xl font-black px-3 py-1.5">
                                             ${escapeHtml(step.displayLoad)}
                                         </span>
                                         <span class="px-2.5 py-1 rounded-lg bg-white/15 text-white text-xs font-extrabold">
@@ -1112,19 +1266,19 @@
                                         </span>
                                     </div>
                                     ${step.displayDesc ? `
-                                        <div class="text-xs font-bold text-amber-200/95 leading-tight">
+                                        <div class="text-lg font-bold text-amber-200/95 leading-tight">
                                             ${escapeHtml(step.displayDesc)}
                                         </div>
                                     ` : ''}
                                     ${ex.notes ? `
-                                        <div class="text-xs font-medium text-emerald-100/80 truncate">
+                                        <div class="text-xl font-bold text-emerald-100">
                                             ${escapeHtml(ex.notes)}
                                         </div>
                                     ` : ''}
                                 </div>
 
                                 <!-- Uproszczony format czasu i powtórzeń np. 30x(2+0+2) -->
-                                <div class="px-3 py-2 rounded-xl bg-black/40 border border-white/20 text-white font-mono text-lg sm:text-xl font-black tracking-tight shrink-0">
+                                <div class="px-3 py-2 rounded-xl bg-black/40 border border-white/20 text-white font-mono text-2xl sm:text-3xl font-black tracking-tight shrink-0">
                                     ${formula}
                                 </div>
                             </div>
@@ -1156,7 +1310,7 @@
                                         : `<span class="text-xs font-extrabold text-slate-400 shrink-0">${idx + 1}.</span>`
                                     }
                                     <span class="text-sm font-bold truncate ${isCompleted ? 'line-through text-slate-400' : 'text-slate-100'}">
-                                        ${escapeHtml(ex.name)}
+                                        ${nameWithVideo(ex)}
                                     </span>
                                 </div>
                                 <div class="flex items-center gap-1.5 mt-1 pl-6 text-[11px] font-semibold text-slate-400 truncate">
@@ -1250,6 +1404,29 @@
          */
         let audioCtx = null;
 
+        function playHoldSignal(kind) {
+            // kind: 'start' = wyższy podwójny sygnał, 'end' = niższy pojedynczy
+            const oldType = appState.settings.clickType;
+            if (kind === 'start') {
+                playTone(880, 0.09); setTimeout(() => playTone(1320, 0.09), 110);
+            } else {
+                playTone(523, 0.16);
+            }
+        }
+        function playTone(freq, dur) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const vol = Math.min(3.5, Math.max(0.15, (appState.settings.clickVolume/100)*1.1));
+                if (appState.settings.clickVolume <= 0) return;
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.type='sine'; o.frequency.value=freq;
+                g.gain.setValueAtTime(vol*0.6, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dur);
+                o.connect(g); g.connect(audioCtx.destination);
+                o.start(); o.stop(audioCtx.currentTime+dur+0.02);
+            } catch(e) {}
+        }
         function playClickSignal(isTest = false) {
             try {
                 if (!audioCtx) {
@@ -1418,7 +1595,7 @@
                 ? "inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-sky-500/20 text-sky-300 border border-sky-500/30 mb-2"
                 : "inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-2";
 
-            document.getElementById('woTitle').innerText = ex.name;
+            document.getElementById('woTitle').innerHTML = nameWithVideo(ex);
             document.getElementById('woSectionPill').innerText = ex.section;
             document.getElementById('woLoadPill').innerText = step.displayLoad;
             document.getElementById('woPositionPill').innerText = ex.position;
@@ -1469,17 +1646,18 @@
                 await runPhaseCountdown(ex.work);
                 if (!workoutRunning) break;
 
-                playClickSignal();
-
                 // 2. Opcjonalne Przytrzymanie
                 if (ex.hold > 0) {
+                    playHoldSignal('start');
                     phaseLabel.innerText = "PRZYTRZYMANIE";
                     phaseLabel.className = "text-2xl font-black tracking-widest uppercase text-sky-400 mb-1";
                     repCounter.innerHTML = `Powtórzenia: <span class="text-white font-black">${rep} / ${ex.reps}</span>`;
                     await runPhaseCountdown(ex.hold);
                     if (!workoutRunning) break;
 
-                    playClickSignal();
+                    playHoldSignal('end');
+                } else {
+                    playHoldSignal('end');
                 }
 
                 // 3. Praca (część powrotna)
@@ -1540,6 +1718,22 @@
             renderWorkoutList(true);
         }
 
+        // Pełny trening = wszystkie kroki kolejki aktywnego użytkownika
+        // ukończone (Rol: rozgrzewka + Seria 1 + Seria 2 + rozciąganie,
+        // Syn: wszystkie ćwiczenia jego planu). Dopiero wtedy zapisujemy
+        // datę treningu używaną przez regułę cofania po przerwie.
+        function recordFullTrainingDateIfComplete(queue) {
+            const q = queue || buildWorkoutQueue();
+            if (!q.length) return false;
+            const allDone = q.every(item => appState.completedStepKeys.includes(item.stepKey));
+            if (!allDone) return false;
+            appState.trainingDates = Array.isArray(appState.trainingDates) ? appState.trainingDates : [];
+            appState.trainingDatesAreFullOnly = true;
+            const today = getTodayDateString();
+            if (!appState.trainingDates.includes(today)) appState.trainingDates.push(today);
+            return true;
+        }
+
         function finishCompletedStep(step, fullRepsDone) {
             stopWorkoutEngine();
 
@@ -1547,9 +1741,22 @@
             if (!appState.completedStepKeys.includes(step.stepKey)) {
                 appState.completedStepKeys.push(step.stepKey);
             }
+            if ((step.exercise.section || "").toLowerCase() === "hantle") {
+                appState.lastDumbbellConfig = configKeyOf(step.displayLoad, step.displayDesc);
+            }
+            appState.history = Array.isArray(appState.history) ? appState.history : [];
+            appState.history.push({ date: getTodayDateString(), stepKey: step.stepKey, exerciseId: step.exercise.id, load: step.displayLoad, desc: step.displayDesc || "" });
+            // Data treningu zapisuje się niżej, dopiero po ukończeniu
+            // pełnego treningu — pojedyncze/częściowe ćwiczenie jej nie dodaje.
+            if (rootState.activeUser === "syn" && fullRepsDone && step.exercise.lastStreakDate !== getTodayDateString()) {
+                step.exercise.streak = (step.exercise.streak || 0) + 1;
+                step.exercise.lastStreakDate = getTodayDateString();
+            }
+            if (appState.history.length > 2000) appState.history = appState.history.slice(-2000);
 
             // Przejdź automatycznie do kolejnego nieodhaczonego przycisku na liście
             const queue = buildWorkoutQueue();
+            recordFullTrainingDateIfComplete(queue);
             const currentIdx = queue.findIndex(item => item.stepKey === step.stepKey);
             let nextStep = null;
             for (let i = currentIdx + 1; i < queue.length; i++) {
@@ -1888,6 +2095,7 @@
          * ============================================================================
          */
         function openGlobalSettingsModal() {
+            document.getElementById('globUserSelect').value = rootState.activeUser;
             document.getElementById('globSpeechVol').value = appState.settings.speechVolume;
             document.getElementById('globSpeechVolVal').innerText = `${appState.settings.speechVolume}%`;
 
@@ -2044,20 +2252,21 @@
                 return `
                     <tr>
                         <td class="center">${index + 1}</td>
-                        <td><strong>${escapeHtml(ex.name)}</strong></td>
+                        <td><strong>${nameWithVideo(ex)}</strong></td>
                         <td class="center">${escapeHtml(ex.section)}</td>
-                        <td class="center">${escapeHtml(step.displayLoad)}</td>
+                        <td class="center">${escapeHtml(step.displayLoad)}${step.displayDesc ? '<br><small>'+escapeHtml(step.displayDesc)+'</small>' : ''}</td>
                         <td class="center">${escapeHtml(ex.position)}</td>
                         <td>${escapeHtml(ex.notes || '')}</td>
                         <td class="center">${ex.reps}</td>
                         <td class="center">${ex.work}</td>
                         <td class="center">${ex.hold}</td>
+                        <td class="center">${ex.streak || 0}</td>
                     </tr>
                 `;
             }).join('');
 
             printArea.innerHTML = `
-                <h1>${printDateTitle}</h1>
+                <h1>${printDateTitle} — ${rootState.activeUser === "syn" ? "Syn" : "Rol"}</h1>
                 <table>
                     <thead>
                         <tr>
@@ -2070,6 +2279,7 @@
                             <th>Powtórzenia</th>
                             <th>Praca [s] x2</th>
                             <th>Przytrzymanie [s]</th>
+                            <th>Treningi z rzędu</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -2078,9 +2288,8 @@
                 </table>
             `;
 
-            setTimeout(() => {
-                window.print();
-            }, 200);
+            document.title = "Asystent_Treningowy_" + printDateTitle.replace(/\./g, "-");
+            setTimeout(() => { window.print(); }, 200);
         }
 
         /**
@@ -2088,6 +2297,57 @@
          * 13. FUNKCJE POMOCNICZE I INICJALIZACJA
          * ============================================================================
          */
+        function savePlanPdf() { printCurrentPlan(); }
+        function exportAppData() {
+            const blob = new Blob([JSON.stringify(rootState, null, 2)], {type:'application/json'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'asystent-treningowy-dane-' + getTodayDateString() + '.json';
+            a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            showToast('Wyeksportowano dane aplikacji');
+        }
+        function importAppData(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            file.text().then(text => {
+                const parsed = JSON.parse(text);
+                if (parsed && parsed.users && typeof parsed.users === "object") {
+                    rootState = {
+                        activeUser: parsed.activeUser === "syn" ? "syn" : "rol",
+                        users: {
+                            rol: normalizeProfile(parsed.users.rol, DEFAULT_EXERCISES, DEFAULT_PROGRESS_TABLES),
+                            syn: normalizeProfile(parsed.users.syn, DEFAULT_SON_EXERCISES, {})
+                        }
+                    };
+                } else if (parsed && Array.isArray(parsed.exercises)) {
+                    // Stary eksport jednego użytkownika = dane Rola
+                    rootState.users.rol = normalizeProfile(parsed, DEFAULT_EXERCISES, DEFAULT_PROGRESS_TABLES);
+                    rootState.activeUser = "rol";
+                } else throw new Error('zły format');
+                appState = rootState.users[rootState.activeUser];
+                migrateEquipmentV2();
+                saveAppState(); renderWorkoutList(true);
+                showToast('Zaimportowano dane aplikacji');
+            }).catch(() => showToast('Nie udało się zaimportować pliku'));
+            event.target.value = '';
+        }
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', e => {
+            e.preventDefault(); deferredInstallPrompt = e;
+            const b = document.getElementById('installAppBtn'); if (b) b.classList.remove('hidden');
+        });
+        async function installApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+            } else {
+                showToast('W przeglądarce wybierz menu ⋮ → Zainstaluj aplikację / Dodaj do ekranu głównego');
+            }
+        }
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+        }
         let toastTimeout = null;
         function showToast(message) {
             const box = document.getElementById('toastBox');
@@ -2099,7 +2359,7 @@
             toastTimeout = setTimeout(() => {
                 box.classList.add('translate-y-24', 'opacity-0');
                 box.classList.remove('translate-y-0', 'opacity-100');
-            }, 3000);
+            }, message.length > 90 ? 9000 : 3000);
         }
 
         function escapeHtml(text) {
@@ -2119,6 +2379,7 @@
             enableScreenWakeLock();
             lockPortraitOrientation();
             renderWorkoutList(true);
+            if (pendingRegressionMessage) setTimeout(() => showToast(pendingRegressionMessage), 600);
         });
     </script>
 </body>
