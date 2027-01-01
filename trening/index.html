@@ -95,13 +95,13 @@
         .active-part{min-height:0;overflow:hidden;display:flex;align-items:center}
         .active-name{font-weight:900;color:#fff;line-height:1.12}
         .active-notes{font-weight:800;color:#d1fae5;line-height:1.18}
-        .active-bottom{display:grid;grid-template-rows:1fr 1.55fr;min-height:0;gap:4px}
+        .active-bottom{display:grid;grid-template-rows:0.7fr 2.3fr;min-height:0;gap:4px}
         .active-desc{color:#fde68a;font-weight:800;line-height:1.15;overflow:hidden;display:flex;align-items:center}
-        .active-info{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-right:58px;min-height:0}
-        .active-cell{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;min-width:0}
-        .active-cell small{font-size:9px;text-transform:uppercase;letter-spacing:.06em;opacity:.65;font-weight:800}
-        .active-cell b{line-height:1.1;overflow-wrap:anywhere;max-height:100%;display:flex;align-items:center;justify-content:center}
-        .active-gear{position:absolute;right:0;bottom:0;width:52px;height:calc(clamp(330px,54dvh,440px)*0.235);background:rgba(0,0,0,.28);border-left:1px solid rgba(255,255,255,.16);border-top:1px solid rgba(255,255,255,.16);border-radius:14px 0 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;z-index:2}
+        .active-info{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:6px;margin-right:58px;min-height:0}
+        .active-cell{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:4px 8px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;min-width:0;min-height:0}
+        .active-cell b{width:100%;height:100%;line-height:1.1;word-break:normal;overflow-wrap:normal;hyphens:none;display:flex;align-items:center;justify-content:center}
+        .active-cell .fit-text{word-break:normal;overflow-wrap:normal;hyphens:none}
+        .active-gear{position:absolute;right:0;bottom:0;width:52px;height:calc(clamp(330px,54dvh,440px)*0.28);background:rgba(0,0,0,.28);border-left:1px solid rgba(255,255,255,.16);border-top:1px solid rgba(255,255,255,.16);border-radius:14px 0 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;z-index:2}
         .fit-text{overflow:hidden;overflow-wrap:break-word}
         #workoutOverlay{height:100dvh;max-height:100dvh;overflow:hidden}
         #woNotesBox{max-height:26dvh;overflow-y:auto;line-height:1.2}
@@ -1201,7 +1201,16 @@
             const max = parseFloat(el.dataset.fitMax || 24), min = parseFloat(el.dataset.fitMin || 11);
             let size = max;
             el.style.fontSize = size + 'px';
-            while (size > min && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) {
+            const overflows = () => {
+                if (el.closest('.active-cell')) {
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    const rect = range.getBoundingClientRect();
+                    return rect.height > el.clientHeight + 1 || rect.width > el.clientWidth + 1;
+                }
+                return el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+            };
+            while (size > min && overflows()) {
                 size -= 1; el.style.fontSize = size + 'px';
             }
         }
@@ -1278,10 +1287,10 @@
                             <span class="active-bottom">
                                 <span class="active-desc fit-text" data-fit-max="20" data-fit-min="12">${escapeHtml(step.displayDesc || '')}</span>
                                 <span class="active-info">
-                                    <span class="active-cell"><small>Sekcja</small><b class="fit-text" data-fit-max="17" data-fit-min="10">${escapeHtml(ex.section)}</b></span>
-                                    <span class="active-cell"><small>Obciążenie</small><b class="fit-text text-amber-200" data-fit-max="19" data-fit-min="10">${escapeHtml(step.displayLoad)}</b></span>
-                                    <span class="active-cell"><small>Pozycja</small><b class="fit-text" data-fit-max="17" data-fit-min="10">${escapeHtml(ex.position)}</b></span>
-                                    <span class="active-cell"><small>Cykl</small><b class="fit-text font-mono" data-fit-max="19" data-fit-min="10">${formula}</b></span>
+                                    <span class="active-cell"><b class="fit-text" data-fit-max="22" data-fit-min="9">${escapeHtml(ex.section)}</b></span>
+                                    <span class="active-cell"><b class="fit-text text-amber-200" data-fit-max="24" data-fit-min="9">${escapeHtml(step.displayLoad)}</b></span>
+                                    <span class="active-cell"><b class="fit-text" data-fit-max="22" data-fit-min="9">${escapeHtml(ex.position)}</b></span>
+                                    <span class="active-cell"><b class="fit-text font-mono" data-fit-max="24" data-fit-min="9">${formula}</b></span>
                                 </span>
                             </span>
                         </button>
